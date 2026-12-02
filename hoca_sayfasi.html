@@ -1,303 +1,208 @@
 <title>Hafta 6 Bellek Laboratuvarı</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
 <style>
-/* Düzen: tek sütun ölçüm panosu — üstte cihazın kendi sayıları, altında sırayla çalıştırılan deneyler. */
+/* Düzen: projeksiyon için iki perde — her deney bir ekran, büyük sayı solda, Python karşılığı altında. */
 :root{
-  --zemin:#f4f5f2;
-  --kagit:#ffffff;
-  --yazi:#15171a;
-  --soluk:#5f6670;
-  --cizgi:#dcdfd8;
-  --olcu:#0e7a74;        /* ölçüm / stack yeşili */
-  --heap:#b4600c;        /* heap turuncusu */
-  --cop:#a52828;         /* çöp kırmızısı */
-  --vurgu:#2f3fc4;
-  --izgara:#e6e8e2;
-  --gol:rgba(21,23,26,.06);
+  --zemin:#ffffff;
+  --kagit:#f3f4f2;
+  --yazi:#0c0f12;
+  --soluk:#444c54;
+  --cizgi:#c9ceca;
+  --olcu:#00615c;          /* ölçüm yeşili — beyazda 7:1 üstü */
+  --vurgu:#a63b12;         /* sıcak vurgu */
+  --kod-zemin:#101318;
+  --kod-yazi:#e9ecef;
   --display:"Space Grotesk",Georgia,serif;
   --govde:"Inter",system-ui,-apple-system,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --zemin:#131417; --kagit:#1b1d22; --yazi:#ecedea; --soluk:#9aa0a8; --cizgi:#2e3138;
-    --olcu:#5fd3c9; --heap:#f0b36a; --cop:#f08a8a; --vurgu:#9aa6ff;
-    --izgara:#262930; --gol:rgba(0,0,0,.35); color-scheme:dark;
+    --zemin:#0b0d10; --kagit:#171a1f; --yazi:#f4f6f7; --soluk:#aab2b9; --cizgi:#393f46;
+    --olcu:#5fe0d4; --vurgu:#ffa45c; --kod-zemin:#05070a; --kod-yazi:#eef1f3;
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --zemin:#131417; --kagit:#1b1d22; --yazi:#ecedea; --soluk:#9aa0a8; --cizgi:#2e3138;
-  --olcu:#5fd3c9; --heap:#f0b36a; --cop:#f08a8a; --vurgu:#9aa6ff;
-  --izgara:#262930; --gol:rgba(0,0,0,.35); color-scheme:dark;
+  --zemin:#0b0d10; --kagit:#171a1f; --yazi:#f4f6f7; --soluk:#aab2b9; --cizgi:#393f46;
+  --olcu:#5fe0d4; --vurgu:#ffa45c; --kod-zemin:#05070a; --kod-yazi:#eef1f3;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--zemin);color:var(--yazi);font-family:var(--govde);line-height:1.55;margin:0}
-.sayfa{max-width:62rem;margin:0 auto;
+body{background:var(--zemin);color:var(--yazi);font-family:var(--govde);
+  font-size:clamp(17px,1.35vw,21px);line-height:1.5;margin:0}
+.sayfa{max-width:72rem;margin:0 auto;
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-block:2.5rem 4rem}
-h1{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.15;margin:0 0 .4rem;text-wrap:balance}
-h2{font-family:var(--display);font-weight:700;font-size:1.25rem;margin:0;text-wrap:balance}
-p{margin:.55rem 0;max-width:62ch}
-.giris{color:var(--soluk);font-size:1.02rem;max-width:60ch}
-.etiket{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soluk);font-weight:600}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-code{font-family:var(--mono);font-size:.86em;background:var(--izgara);padding:.1em .35em;border-radius:4px}
+  padding-block:2rem 4rem}
 
-.kart{background:var(--kagit);border:1px solid var(--cizgi);border-radius:12px;padding:1.25rem;margin-top:1.5rem}
-.kart > .baslik{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;justify-content:space-between}
-.slayt{font-size:.75rem;color:var(--soluk);font-family:var(--mono)}
+.etiket{font-size:.72em;letter-spacing:.14em;text-transform:uppercase;color:var(--soluk);font-weight:600}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,5vw,3.4rem);
+  line-height:1.05;margin:.2em 0 .15em;text-wrap:balance}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3.2vw,2.3rem);
+  line-height:1.15;margin:0;text-wrap:balance}
+p{margin:.5em 0;max-width:54ch}
+.serit{font-family:var(--mono);font-size:.78em;color:var(--soluk);margin-top:.8em}
 
-.kutular{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem;margin-top:1rem}
-.kutu{border:1px solid var(--cizgi);border-radius:9px;padding:.7rem .8rem;min-width:0}
-.kutu .ad{font-size:.72rem;color:var(--soluk);letter-spacing:.04em}
-.kutu .deger{font-family:var(--mono);font-size:1.3rem;font-weight:700;margin-top:.15rem;overflow-wrap:anywhere}
-.kutu .kaynak{font-family:var(--mono);font-size:.66rem;color:var(--soluk);margin-top:.2rem;overflow-wrap:anywhere}
+section{border-top:3px solid var(--yazi);padding-block:2.2rem 2.6rem}
+.no{font-family:var(--mono);font-size:.78em;color:var(--vurgu);font-weight:700;letter-spacing:.1em}
 
-canvas{width:100%;height:150px;display:block;border:1px solid var(--cizgi);border-radius:9px;background:var(--kagit);margin-top:.9rem}
-.efsane{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;margin-top:.5rem;font-size:.78rem;color:var(--soluk)}
-.nokta{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.35rem;vertical-align:baseline}
-
-.dugmeler{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem;align-items:center}
-button{font:600 .9rem/1 var(--govde);color:var(--kagit);background:var(--yazi);border:1px solid var(--yazi);
-  padding:.62rem 1rem;border-radius:8px;cursor:pointer}
+button{font:700 1.05em/1 var(--govde);color:var(--zemin);background:var(--yazi);
+  border:3px solid var(--yazi);padding:.75em 1.4em;border-radius:10px;cursor:pointer;margin-top:1.1rem}
 button.ikincil{background:transparent;color:var(--yazi)}
-button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,select:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
-select{font:500 .88rem var(--govde);color:var(--yazi);background:var(--kagit);
-  border:1px solid var(--cizgi);border-radius:8px;padding:.55rem .6rem}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible{outline:4px solid var(--vurgu);outline-offset:3px}
+.dugmeler{display:flex;flex-wrap:wrap;gap:.8rem}
 
-.sonuc{margin-top:1rem;border-left:3px solid var(--cizgi);padding-left:.9rem}
-.sonuc table{border-collapse:collapse;font-family:var(--mono);font-size:.85rem;font-variant-numeric:tabular-nums}
-.sonuc td{padding:.17rem .9rem .17rem 0;vertical-align:baseline}
-.sonuc td:first-child{color:var(--soluk)}
-.hukum{margin-top:.6rem;font-weight:600;max-width:62ch}
-.bekle{color:var(--soluk);font-style:italic}
-.iyi{color:var(--olcu)}
-.uyari{color:var(--cop)}
-.not{font-size:.85rem;color:var(--soluk);max-width:62ch}
-pre.kod{font-family:var(--mono);font-size:.82rem;line-height:1.5;background:var(--izgara);
-  border:1px solid var(--cizgi);border-radius:8px;padding:.7rem .85rem;margin:0;
-  overflow-x:auto;white-space:pre;min-width:0}
-.eslesme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.9rem;margin-top:1rem;align-items:start}
-@media (max-width:640px){.eslesme{grid-template-columns:minmax(0,1fr)}}
-.olcum{border-left:3px solid var(--heap);padding-left:.9rem;font-family:var(--mono);
-  font-size:.82rem;font-variant-numeric:tabular-nums;min-width:0}
-.olcum div{padding:.1rem 0;overflow-wrap:anywhere}
-.olcum b{color:var(--heap);font-weight:700}
-.tablosar{overflow-x:auto;margin-top:1rem}
-table.adres{border-collapse:collapse;font-family:var(--mono);font-size:.8rem;
-  font-variant-numeric:tabular-nums;width:100%;min-width:34rem}
-table.adres th{text-align:left;font-weight:600;color:var(--soluk);font-size:.7rem;
-  letter-spacing:.05em;text-transform:uppercase;padding:.3rem .8rem .35rem 0;
-  border-bottom:1px solid var(--cizgi);white-space:nowrap}
-table.adres td{padding:.3rem .8rem .3rem 0;border-bottom:1px solid var(--izgara);vertical-align:baseline}
-table.adres td.adr{color:var(--vurgu);font-weight:700}
-ul{max-width:62ch;padding-left:1.1rem}
-li{margin:.3rem 0}
-.sira{font-family:var(--mono);color:var(--soluk);font-size:.8rem}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.tablolar{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem;margin-top:1.6rem}
+.tile{background:var(--kagit);border:2px solid var(--cizgi);border-radius:12px;padding:.9rem 1rem;min-width:0}
+.tile .ad{font-size:.74em;letter-spacing:.06em;text-transform:uppercase;color:var(--soluk);font-weight:600}
+.tile .sayi{font-family:var(--mono);font-weight:700;font-size:clamp(1.5rem,3.4vw,2.4rem);
+  line-height:1.1;margin-top:.15em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.one{border-color:var(--vurgu)}
+.tile.one .sayi{color:var(--vurgu)}
+
+.hukum{font-family:var(--display);font-weight:700;font-size:clamp(1.15rem,2.3vw,1.6rem);
+  line-height:1.25;margin-top:1.4rem;max-width:34ch;color:var(--olcu)}
+.bekle{color:var(--soluk)}
+
+.ikili{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.2rem;margin-top:1.8rem;align-items:start}
+@media (max-width:760px){.ikili{grid-template-columns:minmax(0,1fr)}}
+pre{font-family:var(--mono);font-size:.82em;line-height:1.55;background:var(--kod-zemin);
+  color:var(--kod-yazi);border-radius:12px;padding:1rem 1.1rem;margin:0;overflow-x:auto;white-space:pre}
+pre .c{color:#8fa3b0}
+pre .v{color:#ffc46b}
+.cikti{font-family:var(--mono);font-size:.84em;font-variant-numeric:tabular-nums;min-width:0}
+.cikti div{padding:.22em 0;border-bottom:1px solid var(--cizgi);overflow-wrap:anywhere}
+.cikti b{color:var(--vurgu)}
+.ustbas{font-size:.74em;letter-spacing:.08em;text-transform:uppercase;color:var(--soluk);
+  font-weight:600;margin-bottom:.5em}
+
+ul.kisa{max-width:54ch;padding-left:1.1em;margin:.6em 0}
+ul.kisa li{margin:.35em 0}
+a{color:var(--vurgu);text-decoration-thickness:2px;text-underline-offset:3px}
+.dip{font-size:.82em;color:var(--soluk);max-width:58ch}
+svg.sema{max-width:100%;height:auto;margin-top:1.2rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="sayfa">
 
 <header>
-  <p class="etiket">Programlama Dilleri · Hafta 6 · Bellek Yönetimi ve Çalışma Zamanı</p>
-  <h1>Bu sayfa sizin bilgisayarınızın belleğini ölçüyor</h1>
-  <p class="giris">Aşağıdaki sayılar önceden hazırlanmış değil: bu sekme açıkken, bu makinede,
-  şu anda ölçülüyor. Dört deneyin her biri dersin bir slaydına karşılık geliyor ve her ölçümün
-  yanında onu üreten API yazıyor. Son bölümde ise dersin Python tarafı var: hangi satırın
-  RAM'de hangi adrese düştüğü, <code>id()</code> ve <code>mincore</code> çıktılarıyla.</p>
+  <p class="etiket">Programlama Dilleri · Hafta 6</p>
+  <h1>Belleği ölçebilir miyiz?</h1>
+  <p>İki deney. Bütün sayılar şu anda <strong>bu bilgisayarda</strong> ölçülüyor,
+  her birinin altında Python'daki karşılığı var.</p>
+  <p class="serit" id="serit">—</p>
 </header>
 
-<section class="kart">
-  <div class="baslik"><h2>1 · Bu bilgisayar</h2><span class="slayt">slayt 5 · bellek hiyerarşisi</span></div>
-  <p>Tarayıcının işletim sisteminden öğrenebildiği kadarı. Boş kalan bir kutu, bu tarayıcının
-  o bilgiyi vermediği anlamına gelir — uydurulmuş bir değer konmaz.</p>
-  <div class="kutular" id="cihaz"></div>
-</section>
+<section>
+  <p class="no">DENEY 1</p>
+  <h2>256 MB istedim. RAM'den ne kadar aldım?</h2>
+  <p>Bellek ayırıyoruz, sonra her sayfasına tek bir bayt yazıyoruz. İki kez.</p>
 
-<section class="kart">
-  <div class="baslik"><h2>2 · Çalışma zamanının nabzı</h2><span class="slayt">slayt 19 · yığın belleği</span></div>
-  <p id="heapAciklama">Her ekran karesinin süresi ölçülüyor. Normalde çizgi ekranın yenileme
-  aralığında düz gider; bellek ayrıldığında, sayfalar RAM'e yerleştirilirken ve çöp toplayıcı
-  çalışırken yukarı sıçrar. Aşağıdaki deneyleri başlatıp bu çizgiye bakın: sıçramalar
-  çalışma zamanının gerçek duraklamalarıdır.</p>
-  <canvas id="grafik" width="1200" height="300" aria-label="Ekran karesi sürelerinin zaman içindeki grafiği"></canvas>
-  <div class="efsane">
-    <span><span class="nokta" style="background:var(--heap)"></span>kare süresi</span>
-    <span><span class="nokta" style="background:var(--cop)"></span>16,7 ms (60 Hz bütçesi)</span>
-    <span class="mono" id="heapSatir">ölçülüyor…</span>
+  <div class="dugmeler"><button id="d1">Ayır ve dokun</button></div>
+
+  <div class="tablolar" id="t1" hidden>
+    <div class="tile"><div class="ad">Ayırma</div><div class="sayi" id="v1">—</div></div>
+    <div class="tile"><div class="ad">İlk dokunuş</div><div class="sayi" id="v2">—</div></div>
+    <div class="tile"><div class="ad">İkinci dokunuş</div><div class="sayi" id="v3">—</div></div>
+    <div class="tile one"><div class="ad">İlk / ikinci</div><div class="sayi" id="v4">—</div></div>
   </div>
-  <p class="not" id="sayacNot">Heap sayacı sınanıyor…</p>
-</section>
+  <p class="hukum" id="h1" hidden></p>
 
-<section class="kart">
-  <div class="baslik"><h2>3 · Ayırmak, RAM kaplamak değildir</h2><span class="slayt">deney 1</span></div>
-  <p>Programın bellek istemesi ile o belleğin fiziksel RAM'e yerleşmesi aynı an değildir.
-  İşletim sistemi önce sadece adres alanı verir; fiziksel sayfayı ilk <em>dokunuşta</em> ayırır.
-  Burada <code>WebAssembly.Memory</code> ile gerçek bir bellek bloğu ayırıp her 4 KB'ın ilk
-  baytına yazıyoruz — 4 KB, Windows'ta bir bellek sayfasının tam boyudur, yani her yazma
-  ayrı bir sayfaya düşer. İlk tur ile ikinci tur arasındaki fark, sayfa hatalarının
-  (page fault) maliyetidir.</p>
-  <div class="dugmeler">
-    <label class="etiket" for="boyut">Blok boyutu</label>
-    <select id="boyut">
-      <option value="64">64 MB</option>
-      <option value="128" selected>128 MB</option>
-      <option value="256">256 MB</option>
-    </select>
-    <button id="d1">Ayır ve dokun</button>
-    <button id="d1b" class="ikincil" disabled>Bloğu bırak</button>
+  <div class="ikili">
+    <div>
+      <div class="ustbas">Python'da aynı deney</div>
+<pre><span class="c"># 256 MB iste, hiç dokunma</span>
+buf = mmap.mmap(-1, 256*1024*1024)
+ramde_mi(adres, 256*1024*1024)
+
+<span class="c"># yarısına dokun</span>
+buf[:128*1024*1024] = b'\x01' * (128*1024*1024)
+ramde_mi(adres, 256*1024*1024)</pre>
+    </div>
+    <div>
+      <div class="ustbas">Gerçek çıktı · mincore()</div>
+      <div class="cikti">
+        <div>adres &nbsp;<b>0x10a27c000</b></div>
+        <div>toplam sayfa &nbsp;16.384</div>
+        <div>dokunmadan RAM'de &nbsp;<b>0 sayfa</b></div>
+        <div>yarısına dokununca &nbsp;<b>8.192 sayfa</b></div>
+        <div>RSS &nbsp;19,3 → 19,3 → <b>147,5 MB</b></div>
+      </div>
+    </div>
   </div>
-  <div class="sonuc" id="s1"><p class="bekle">Henüz çalıştırılmadı.</p></div>
+  <p class="dip">256 MB istendi, süreç bir bayt büyümedi. Sayfalar ancak yazıldıkça geldi.</p>
 </section>
 
-<section class="kart">
-  <div class="baslik"><h2>4 · Ölçüt sayaç değil, erişilebilirlik</h2><span class="slayt">slayt 33 · döngüsel referans</span></div>
-  <p>Birbirini gösteren iki nesne kuruyoruz: <code>a.komsu = b</code>, <code>b.komsu = a</code>.
-  Referans sayan bir sistemde ikisinin de sayacı 1'de takılı kalır ve asla silinmezler.
-  Erişilebilirliğe bakan bir toplayıcı ise köklerden ulaşılamadığını görüp ikisini de alır.
-  Hangisi olduğunu tahmin etmiyoruz: <code>FinalizationRegistry</code> nesne gerçekten
-  toplandığında haber veriyor.</p>
+<section>
+  <p class="no">DENEY 2</p>
+  <h2>Birbirini gösteren iki nesne nasıl silinir?</h2>
+  <p>Sayaç sıfıra inmiyor. Peki toplanıyorlar mı? Tahmin etmiyoruz, soruyoruz.</p>
+
+  <svg class="sema" viewBox="0 0 420 110" width="420" role="img" aria-label="a ve b nesneleri birbirini gösteriyor">
+    <rect x="18" y="30" width="110" height="50" rx="10" fill="none" stroke="currentColor" stroke-width="3"/>
+    <text x="73" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="currentColor">a</text>
+    <rect x="292" y="30" width="110" height="50" rx="10" fill="none" stroke="currentColor" stroke-width="3"/>
+    <text x="347" y="61" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="currentColor">b</text>
+    <path d="M132 45 H288" stroke="currentColor" stroke-width="3" fill="none" marker-end="url(#ok)"/>
+    <path d="M288 68 H132" stroke="currentColor" stroke-width="3" fill="none" marker-end="url(#ok)"/>
+    <defs><marker id="ok" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 z" fill="currentColor"/></marker></defs>
+  </svg>
+
   <div class="dugmeler">
-    <button id="d2a">İki nesneyi kur ve bağla</button>
+    <button id="d2a">Kur ve bağla</button>
     <button id="d2b" class="ikincil" disabled>Referansları bırak</button>
   </div>
-  <div class="sonuc" id="s2"><p class="bekle">Henüz çalıştırılmadı.</p></div>
-</section>
 
-<section class="kart">
-  <div class="baslik"><h2>5 · Çöp toplayıcılı dilde sızıntı</h2><span class="slayt">slayt 42</span></div>
-  <p>Toplayıcı kusursuz çalışırken de bellek sızar. Global bir diziye saniyede 10 MB ekliyoruz;
-  her parça hâlâ erişilebilir olduğu için toplayıcının alma hakkı yok. Yukarıdaki nabız çizgisi
-  bellek büyüdükçe daha sık ve daha yüksek sıçrar — toplayıcı her turda daha fazla veriyi
-  taramak zorundadır. Sızıntı bir çöp toplayıcı kusuru değil, unutulmuş bir referanstır.</p>
-  <div class="dugmeler">
-    <button id="d3a">Sızıntıyı başlat</button>
-    <button id="d3b" class="ikincil" disabled>Durdur</button>
-    <button id="d3c" class="ikincil" disabled>Diziyi boşalt</button>
+  <div class="tablolar" id="t2" hidden>
+    <div class="tile"><div class="ad">a erişilebilir mi</div><div class="sayi" id="v5">—</div></div>
+    <div class="tile one"><div class="ad">Toplanan nesne</div><div class="sayi" id="v6">0 / 2</div></div>
+    <div class="tile"><div class="ad">Geçen süre</div><div class="sayi" id="v7">—</div></div>
   </div>
-  <div class="sonuc" id="s3"><p class="bekle">Henüz çalıştırılmadı.</p></div>
+  <p class="hukum" id="h2" hidden></p>
+
+  <div class="ikili">
+    <div>
+      <div class="ustbas">Python'da aynı deney</div>
+<pre>a, b = Dugum('a'), Dugum('b')
+a.komsu, b.komsu = b, a   <span class="c"># döngü</span>
+del a, b                  <span class="c"># isimler gitti</span>
+
+gc.collect()</pre>
+    </div>
+    <div>
+      <div class="ustbas">Gerçek çıktı · sys.getrefcount, gc</div>
+      <div class="cikti">
+        <div>a = [1,2,3] + iki kap &nbsp;→ sayaç <b>3</b></div>
+        <div>del kutu &nbsp;→ sayaç <b>2</b></div>
+        <div>del sozluk &nbsp;→ sayaç <b>1</b></div>
+        <div>döngüde sayaç &nbsp;→ <b>asla 0 olmaz</b></div>
+        <div>gc.collect() &nbsp;→ <b>2 nesne toplandı</b></div>
+      </div>
+    </div>
+  </div>
+  <p class="dip">Ölçüt sayaç değil, köklerden erişilebilirlik. Bu yüzden CPython sayaca ek olarak
+  bir döngü toplayıcı taşır.</p>
 </section>
 
-<section class="kart">
-  <div class="baslik"><h2>6 · Tarayıcının göremediği</h2><span class="slayt">dürüstlük notu</span></div>
-  <p>Bu sayfa bir tarayıcı sekmesidir: işletim sisteminin bellek haritasını okuyamaz. Göremediği üç şey:</p>
-  <ul>
-    <li><strong>Fiziksel adres.</strong> Sanal→fiziksel çeviri MMU'da, eşleme tablosu çekirdekte.
-    Aynı sayfa her an başka bir fiziksel çerçeveye taşınabilir — bunu hiçbir kullanıcı süreci göremez.</li>
-    <li><strong>Hangi bölgede.</strong> Bir nesnenin code / static / heap / stack bölgelerinden
-    hangisinde olduğunu Windows'ta <code>VirtualQuery</code> sistem çağrısı ya da Sysinternals'ın
-    <strong>VMMap</strong> aracı söyler (macOS'ta <code>vmmap</code>, Linux'ta
-    <code>/proc/self/maps</code>).</li>
-    <li><strong>Sayfa şu an fiziksel RAM'de mi.</strong> Windows'ta bunu
-    <code>QueryWorkingSetEx</code> yanıtlar; Görev Yöneticisi'ndeki <em>Çalışma kümesi</em> ile
-    <em>Ayrılmış boyut</em> sütunlarının farkı da aynı ayrımdır. (macOS/Linux'ta karşılığı
-    <code>mincore()</code>.)</li>
+<section>
+  <p class="no">KAPANIŞ</p>
+  <ul class="kisa">
+    <li><strong>Ayırmak ≠ RAM kaplamak.</strong> Fiziksel sayfa ilk yazmada gelir.</li>
+    <li><strong>Sayaç yetmez.</strong> Ölçüt erişilebilirliktir; döngüyü ancak o çözer.</li>
+    <li><strong>Sızıntı GC'nin kusuru değildir.</strong> Unutulan referans hâlâ erişilebilirdir.</li>
   </ul>
-  <p class="not">Yukarıdaki 3. deney bunun tarayıcıdaki ölçülebilir kısmıdır: ayırmanın bir buçuk
-  milisaniye, ilk dokunuşun onlarca milisaniye sürmesi, sayfaların ayırma anında değil ilk yazmada
-  teslim edildiğini gösterir. Görev Yöneticisi'ni açıp deneyi çalıştırırken tarayıcı sürecinin
-  <em>Çalışma kümesi</em> sütununu izlerseniz aynı şeyi işletim sisteminin kendi sayısıyla da
-  görebilirsiniz.</p>
-  <p class="not">Dersin Python tarafında aynı üç soruyu <code>id()</code> + <code>vmmap</code> +
-  <code>mincore</code> ile ölçen bir araç var (<code>nerede.py</code>); o araç macOS ve Linux içindir,
-  Windows'ta çalışmaz — oradaki karşılığı VMMap'tir.</p>
+  <p class="dip">Bir tarayıcı sekmesi fiziksel adresi, bellek bölgesini ve bir sayfanın RAM'de
+  olup olmadığını göremez — Windows'ta bunları <code>VirtualQuery</code>,
+  <code>QueryWorkingSetEx</code> ve Sysinternals VMMap söyler. Yukarıdaki Python çıktıları
+  bir MacBook'ta <code>id()</code> + <code>vmmap</code> + <code>mincore</code> ile ölçüldü;
+  kodun tamamı:
+  <a href="https://github.com/FerhatAdiguzel/Bellek-Gorselleyici_Programlama_Dilleri">GitHub deposu</a>.</p>
 </section>
-
-<section class="kart">
-  <div class="baslik"><h2>7 · Python tarafı: hangi satır, RAM'de hangi adres</h2>
-    <span class="slayt">slayt 5 · 19 · 33</span></div>
-  <p>Yukarıdaki deneyler tarayıcıda çalıştığı için adres gösteremiyor. Dersin dili Python ve orada
-  gösterebiliyoruz: CPython'da <code>id(nesne)</code> doğrudan nesnenin <strong>sanal
-  adresi</strong>dir. Aşağıdaki tablo uydurma değil — depodaki <code>nerede.py</code> aracının
-  gerçek çıktısı. Her satırda solda yazdığımız Python kodu, sağda o kodun ürettiği nesnenin
-  bellekteki yeri var.</p>
-
-  <div class="tablosar">
-  <table class="adres">
-    <thead><tr><th>Python kodu</th><th>adres — id(nesne)</th><th>bölge</th><th>getsizeof</th><th>RAM'de mi</th></tr></thead>
-    <tbody>
-      <tr><td>x = 42</td><td class="adr">0x104102f80</td><td>static (__DATA)</td><td>28 bayt</td><td>evet</td></tr>
-      <tr><td>s = 'bellek'</td><td class="adr">0x1035d29a0</td><td>heap</td><td>47 bayt</td><td>evet</td></tr>
-      <tr><td>a = [1, 2, 3]</td><td class="adr">0x10352be80</td><td>heap</td><td>88 bayt</td><td>evet</td></tr>
-      <tr><td>buyuk = [0] * 2_000_000</td><td class="adr">0x1037f5bc0</td><td>heap</td><td>16.000.056 bayt · 977 sayfa</td><td><b>hayır</b></td></tr>
-      <tr><td>def fonksiyon(): pass</td><td class="adr">0x103661300</td><td>heap</td><td>160 bayt</td><td>evet</td></tr>
-      <tr><td>import sys</td><td class="adr">0x1034c3a10</td><td>heap</td><td>72 bayt</td><td>evet</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <p class="not">Tablodaki iki satır dersin tam konusu. <strong><code>x = 42</code> heap'te
-  değil, <code>__DATA</code> bölgesinde:</strong> CPython küçük tam sayıları program başlarken
-  bir kez yaratıp statik alanda tutar, her <code>42</code> yazdığınızda aynı nesneyi
-  gösterirsiniz. <strong>16 MB'lık liste ise 977 sayfaya yayılmış ve hepsi fiziksel RAM'de
-  değil</strong> — tarayıcıdaki 3. deneyin Python'daki aynısı: ayrılmış olmak RAM'de olmak
-  değildir.</p>
-
-  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Referans sayacı gerçekten değişiyor mu</h3>
-  <div class="eslesme">
-    <pre class="kod">a = [1, 2, 3]
-kutu   = [a]          # 2. yol
-sozluk = {'k': a}     # 3. yol
-del kutu
-del sozluk</pre>
-    <div class="olcum">
-      <div>iki kap da bağlıyken &nbsp;→ sayaç <b>3</b></div>
-      <div>del kutu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ sayaç <b>2</b></div>
-      <div>del sozluk &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ sayaç <b>1</b></div>
-      <div style="color:var(--soluk)">sys.getrefcount(a) − 1</div>
-    </div>
-  </div>
-  <p class="not">Atama kopyalamaz, bağlar: üç isim de tek nesneyi gösterir ve sayaç bunu sayar.
-  Ama birbirini gösteren iki nesnede bu sayaç asla sıfıra inmez — yukarıdaki 4. deneyin
-  gösterdiği şey buydu, Python'da onu <code>gc.collect()</code> çözer.</p>
-
-  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Ayırmak RAM kaplamak değildir — Python'da</h3>
-  <div class="eslesme">
-    <pre class="kod">buf = mmap.mmap(-1, 256*1024*1024)
-# hiç dokunmadan:
-mincore(adres, 256 MB)
-# yarısına dokun:
-buf[:128*1024*1024] = b'\x01' * ...</pre>
-    <div class="olcum">
-      <div>ayrılan alan &nbsp;→ 256 MB, adres <b>0x10a27c000</b></div>
-      <div>toplam sayfa &nbsp;→ 16.384</div>
-      <div>dokunmadan RAM'de &nbsp;→ <b>0 sayfa</b></div>
-      <div>yarısına dokununca &nbsp;→ <b>8.192 sayfa</b></div>
-      <div>RSS: 19,3 MB → ayırınca 19,3 MB → dokununca <b>147,5 MB</b></div>
-    </div>
-  </div>
-  <p class="not">256 MB istendi, süreç bir bayt bile büyümedi. Fiziksel sayfalar ancak yazıldıkça
-  geldi ve tam yarısına dokunulduğu için tam yarısı (8.192 / 16.384) RAM'e girdi.</p>
-
-  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Hangi deney, hangi kod</h3>
-  <div class="tablosar">
-  <table class="adres">
-    <thead><tr><th>Bu sayfadaki deney</th><th>Depodaki Python karşılığı</th></tr></thead>
-    <tbody>
-      <tr><td>3 · Ayırmak RAM kaplamak değildir</td><td>nerede.py → ayirmak_rame_yazmak_degildir()</td></tr>
-      <tr><td>4 · Ölçüt erişilebilirlik</td><td>ornekler/03_dongusel_referans.py</td></tr>
-      <tr><td>5 · Sızıntı</td><td>ornekler/04_unutulan_referans.py · 05_sizinti.py</td></tr>
-      <tr><td>2 · Çalışma zamanının nabzı</td><td>bellek_izleyici.py (adım adım stack + heap)</td></tr>
-      <tr><td>7 · Bu bölümdeki adresler</td><td>nerede.py → nerede(nesne)</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <p class="not">Bu bölümdeki çıktılar bir MacBook Air'de alındı; orada bellek sayfası 16 KB
-  (Windows ve Intel'de 4 KB olur) ve adresler her çalıştırmada değişir — sabit olan, hangi
-  nesnenin hangi bölgeye düştüğü ve sayfaların ne zaman RAM'e girdiğidir. Kodu kendiniz
-  çalıştırmak isterseniz depodaki <code>nerede.py</code> yeterli; <code>rapor()</code> çağrısı
-  bütün bu tabloyu kendi makinenizde yeniden üretir (macOS/Linux).</p>
-</section>
-
-<p class="not" style="margin-top:1.5rem">Ölçüm araçları: <code>navigator.deviceMemory</code> ·
-<code>navigator.hardwareConcurrency</code> · <code>performance.memory</code> ·
-<code>performance.now()</code> · <code>WebAssembly.Memory</code> · <code>WeakRef</code> ·
-<code>FinalizationRegistry</code>. Hepsi standart tarayıcı API'si.</p>
 
 </div>
 
@@ -305,288 +210,100 @@ buf[:128*1024*1024] = b'\x01' * ...</pre>
 (function(){
   "use strict";
   const $ = s => document.querySelector(s);
-  const mb = b => (b/1048576);
   const f = (n,d=1) => n.toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const bekle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r,0)));
 
-  /* ---------------------------------------------------------------- 1 · cihaz */
-  const bellekAPI = (typeof performance !== "undefined") && performance.memory
-        && typeof performance.memory.usedJSHeapSize === "number";
-
-  function kutu(ad, deger, kaynak){
-    return `<div class="kutu"><div class="ad">${ad}</div>
-      <div class="deger">${deger}</div><div class="kaynak">${kaynak}</div></div>`;
-  }
-  const dm = navigator.deviceMemory;
-  const hc = navigator.hardwareConcurrency;
   const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "—";
-  $("#cihaz").innerHTML = [
-    kutu("Cihaz RAM'i", dm ? "≥ " + dm + " GB" : "vermiyor", "navigator.deviceMemory"),
-    kutu("Mantıksal çekirdek", hc || "vermiyor", "navigator.hardwareConcurrency"),
-    kutu("Platform", plat, "navigator.userAgentData.platform"),
-    kutu("WASM sayfa boyutu", "64 KiB", "WebAssembly spesifikasyonu"),
-    kutu("Sekmenin heap sınırı",
-         bellekAPI ? (mb(performance.memory.jsHeapSizeLimit) >= 1024
-                      ? f(mb(performance.memory.jsHeapSizeLimit)/1024,2) + " GB"
-                      : f(mb(performance.memory.jsHeapSizeLimit),0) + " MB")
-                   : "vermiyor",
-         "performance.memory.jsHeapSizeLimit")
-  ].join("");
+  $("#serit").textContent = [plat,
+    (navigator.hardwareConcurrency ? navigator.hardwareConcurrency + " çekirdek" : null),
+    (navigator.deviceMemory ? "≥ " + navigator.deviceMemory + " GB RAM" : null),
+    "ölçüm: WebAssembly.Memory · performance.now · WeakRef · FinalizationRegistry"
+  ].filter(Boolean).join("  ·  ");
 
-  /* ------------------------------------------------------------- 2 · grafik */
-  const bekle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  /* JS heap'inde gerçekten yer kaplayan blok: tipli dizilerin aksine sayı dizileri heap'te durur. */
-  const dolgu = n => { const a = new Array(n); for(let i=0;i<n;i++) a[i] = i + 0.5; return a; };
-
-  const cv = $("#grafik"), ctx = cv.getContext("2d");
-  const N = 240, kare = new Array(N).fill(null);
-  let tavan = 24, sonT = performance.now(), enUzun = 0;
-
-  function renk(ad){ return getComputedStyle(document.documentElement).getPropertyValue(ad).trim(); }
-
-  function ciz(){
-    const W = cv.width, H = cv.height, sol = 86, alt = 22, ust = 14, sag = 10;
-    ctx.clearRect(0,0,W,H);
-    const gw = W - sol - sag, gh = H - ust - alt;
-    const y = v => ust + gh - Math.min(v/tavan,1)*gh;
-
-    ctx.strokeStyle = renk("--izgara"); ctx.lineWidth = 2;
-    ctx.fillStyle = renk("--soluk"); ctx.font = "500 20px ui-monospace,monospace";
-    ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    for(let i=0;i<=4;i++){
-      const v = tavan*i/4, yy = y(v);
-      ctx.beginPath(); ctx.moveTo(sol,yy); ctx.lineTo(W-sag,yy); ctx.stroke();
-      ctx.fillText(f(v,0)+" ms", sol-10, yy);
-    }
-    if(16.7 <= tavan){
-      ctx.strokeStyle = renk("--cop"); ctx.setLineDash([8,6]); ctx.beginPath();
-      ctx.moveTo(sol,y(16.7)); ctx.lineTo(W-sag,y(16.7)); ctx.stroke(); ctx.setLineDash([]);
-    }
-    ctx.strokeStyle = renk("--heap"); ctx.lineWidth = 3; ctx.beginPath();
-    let bas = true;
-    for(let i=0;i<N;i++){
-      const v = kare[i]; if(v===null){ bas = true; continue; }
-      const xx = sol + (i/(N-1))*gw;
-      if(bas){ ctx.moveTo(xx,y(v)); bas = false; } else ctx.lineTo(xx,y(v));
-    }
-    ctx.stroke();
-  }
-
-  function dongu(t){
-    const dt = t - sonT; sonT = t;
-    if(dt > 0 && dt < 5000){ kare.push(dt); kare.shift(); if(dt > enUzun && dt < 2000) enUzun = dt; }
-    requestAnimationFrame(dongu);
-  }
-  requestAnimationFrame(dongu);
-
-  let heapCanli = false;
-  function satirYaz(){
-    const son = kare[N-1], gecerli = kare.filter(v=>v!==null);
-    const en = gecerli.length ? Math.max(...gecerli) : 0;
-    tavan = Math.max(24, en*1.2);
-    let s = (son ? "şu an " + f(son) + " ms" : "ölçülüyor…") + " · ekrandaki en uzun kare "
-          + f(en) + " ms · oturumun en uzunu " + f(enUzun) + " ms";
-    if(heapCanli) s += " · heap " + f(mb(performance.memory.usedJSHeapSize)) + " MB";
-    $("#heapSatir").textContent = s;
-  }
-  setInterval(() => { ciz(); satirYaz(); }, 200);
-  ciz();
-
-  /* performance.memory gerçekten hareket ediyor mu? Sınayıp doğruyu yazıyoruz. */
-  (async function heapSina(){
-    if(!bellekAPI){
-      $("#sayacNot").innerHTML = "Bu tarayıcı <code>performance.memory</code> sayacını hiç vermiyor "
-        + "(yalnızca Chrome ve Edge'de var), bu yüzden heap'i bayt olarak gösteremiyoruz. "
-        + "Yukarıdaki kare süresi her tarayıcıda gerçek ölçümdür.";
-      return;
-    }
-    const once = performance.memory.usedJSHeapSize;
-    let cop = [];
-    for(let k=0;k<40;k++){ cop.push(dolgu(131072)); if(k % 8 === 7) await bekle(); }
-    await new Promise(r => setTimeout(r, 500));
-    const sonra = performance.memory.usedJSHeapSize;
-    cop = null;
-    enUzun = 0;                     /* sınamanın kendi sıçraması istatistiği bozmasın */
-    kare.fill(null);
-    const fark = mb(sonra - once);
-    heapCanli = fark > 8;
-    const sinirMB = mb(performance.memory.jsHeapSizeLimit);
-    const sinir = sinirMB >= 1024 ? f(sinirMB/1024,2) + " GB" : f(sinirMB,0) + " MB";
-    $("#sayacNot").innerHTML = heapCanli
-      ? "Heap sayacı bu tarayıcıda canlı: sınama için ~40 MB ayırdık, <code>performance.memory</code> "
-        + f(fark) + " MB arttı. Sekmenin heap sınırı " + sinir + ". Sağ üstteki satırda heap'i de görüyorsunuz."
-      : "Sınama: ~40 MB ayırdık, <code>performance.memory</code> kıpırdamadı ("
-        + f(mb(sonra)) + " MB'de sabit). Chrome bu sayacı gizlilik için yuvarlayıp önbelleğe alır, "
-        + "yani ona bakan bir grafik yanıltıcı olurdu. Bu yüzden ölçtüğümüz şey kare süresi — "
-        + "bellek işinin maliyeti orada gerçekten görünür. Bildirilen heap sınırı " + sinir + ".";
-  })();
-
-  window.addEventListener("resize", ciz);
-  const temaIzle = window.matchMedia("(prefers-color-scheme: dark)");
-  if(temaIzle.addEventListener) temaIzle.addEventListener("change", ciz);
-
-  const tablo = satirlar => "<table><tbody>" +
-    satirlar.map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td></tr>`).join("") + "</tbody></table>";
-
-  /* -------------------------------------------------- 3 · ayır / dokun deneyi */
+  /* ------------------------------------------------ deney 1 */
   let blok = null;
   $("#d1").addEventListener("click", async () => {
-    const MB = parseInt($("#boyut").value, 10);
-    const sayfa = Math.round(MB*1048576/65536);
-    const s1 = $("#s1");
-    $("#d1").disabled = true;
-    s1.innerHTML = '<p class="bekle">' + MB + ' MB ayrılıyor…</p>';
+    const d = $("#d1");
+    d.disabled = true; d.textContent = "ayrılıyor…";
+    $("#t1").hidden = false; $("#h1").hidden = false;
+    $("#h1").className = "hukum bekle"; $("#h1").textContent = "ölçülüyor…";
     await bekle();
 
-    const t0 = performance.now();
-    let mem;
-    try { mem = new WebAssembly.Memory({ initial: sayfa }); }
-    catch(e){
-      s1.innerHTML = '<p class="uyari">' + MB + ' MB ayrılamadı: ' + e.message
-        + '<br>Daha küçük bir blok seçip tekrar deneyin — bu da bir ölçüm: adres alanı sınırsız değil.</p>';
-      $("#d1").disabled = false; return;
+    let MB = 256, mem = null, tAyir = 0;
+    while(MB >= 32 && !mem){
+      const t0 = performance.now();
+      try { mem = new WebAssembly.Memory({ initial: Math.round(MB*16) }); tAyir = performance.now()-t0; }
+      catch(e){ MB = MB/2; }
     }
-    const tAyir = performance.now() - t0;
+    if(!mem){
+      $("#h1").textContent = "Bu tarayıcı bu kadar belleği ayıramadı — bu da bir ölçüm.";
+      d.disabled = false; d.textContent = "Tekrar dene"; return;
+    }
     blok = mem;
-
-    const u8 = new Uint8Array(mem.buffer);
-    const adim = 4096, dokunulan = Math.ceil(u8.length/adim);
-    s1.innerHTML = '<p class="bekle">Ayrıldı. Şimdi ' + dokunulan.toLocaleString("tr-TR")
-      + ' sayfaya birer bayt yazılıyor…</p>';
+    const u8 = new Uint8Array(mem.buffer), adim = 4096;
+    $("#v1").textContent = f(tAyir,2) + " ms";
     await bekle();
 
     const t1 = performance.now();
     for(let i=0;i<u8.length;i+=adim) u8[i] = 1;
-    const tIlk = performance.now() - t1;
+    const tIlk = performance.now()-t1;
     await bekle();
-
     const t2 = performance.now();
     for(let i=0;i<u8.length;i+=adim) u8[i] = 2;
-    const tIkinci = performance.now() - t2;
+    const tIkinci = performance.now()-t2;
 
-    const kat = tIkinci > 0 ? tIlk/tIkinci : Infinity;
-    s1.innerHTML = tablo([
-      ["ayrılan blok", MB + " MB  (" + sayfa.toLocaleString("tr-TR") + " × 64 KiB WASM sayfası)"],
-      ["1 · ayırma", f(tAyir,2) + " ms"],
-      ["2 · ilk dokunuş", f(tIlk,2) + " ms   (" + f(MB/(tIlk/1000),0) + " MB/s)"],
-      ["3 · ikinci dokunuş", f(tIkinci,2) + " ms   (" + f(MB/(tIkinci/1000),0) + " MB/s)"],
-      ["ilk / ikinci", (isFinite(kat) ? f(kat,1) + "×" : "—")]
-    ]) + '<p class="hukum ' + (kat > 1.4 ? "iyi" : "") + '">' + (
-      kat > 1.4
-      ? "İlk dokunuş ikincisinden " + f(kat,1) + " kat yavaş. Aradaki fark sayfa hatalarıdır: "
-        + "ayırma anında " + MB + " MB fiziksel RAM verilmedi, çekirdek her sayfayı ilk yazıldığında teslim etti. "
-        + "İkinci turda sayfalar artık yerinde, o yüzden hızlı."
-      : "Bu turda fark belirgin çıkmadı (" + f(kat,1) + "×) — tarayıcı bloğu önceden hazırlamış ya da "
-        + "ölçüm gürültüsü baskın. Daha büyük bir blok seçip tekrar deneyin."
-    ) + '</p><p class="not">Ayırma süresinin dokunma süresinin yanında yok denecek kadar kısa olması '
-      + 'asıl kanıttır: <code>WebAssembly.Memory</code> çağrısı adres alanı ayırır, RAM ayırmaz. '
-      + 'Bu blok JS heap\'inde değil, o yüzden yukarıdaki grafik kıpırdamaz.</p>';
-    $("#d1").disabled = false; $("#d1b").disabled = false;
+    const kat = tIkinci > 0 ? tIlk/tIkinci : 0;
+    $("#v2").textContent = f(tIlk,1) + " ms";
+    $("#v3").textContent = f(tIkinci,1) + " ms";
+    $("#v4").textContent = kat ? f(kat,1) + "×" : "—";
+    $("#h1").className = "hukum";
+    $("#h1").textContent = kat > 1.4
+      ? MB + " MB ayırmak " + f(tAyir,1) + " ms sürdü, ilk dokunuş " + f(kat,1)
+        + " kat daha yavaş. Aradaki fark sayfa hatalarıdır."
+      : "Bu turda fark belirgin çıkmadı (" + f(kat,1) + "×). Tekrar deneyin.";
+    d.disabled = false; d.textContent = "Tekrar çalıştır";
   });
 
-  $("#d1b").addEventListener("click", () => {
-    blok = null; $("#d1b").disabled = true;
-    $("#s1").insertAdjacentHTML("beforeend",
-      '<p class="not">Blok bırakıldı. İşletim sistemine ne zaman iade edileceğine ayırıcı karar verir — '
-      + 'serbest bırakmak ile RAM\'in geri verilmesi de aynı an değildir.</p>');
-  });
-
-  /* ------------------------------------------- 4 · erişilebilirlik / döngü deneyi */
-  let tutac = null, zayif = null, kurulduAn = 0, toplanan = [];
+  /* ------------------------------------------------ deney 2 */
+  const dolgu = n => { const a = new Array(n); for(let i=0;i<n;i++) a[i] = i+0.5; return a; };
+  let tutac = null, zayif = null, t0 = 0, toplanan = 0;
   const kayit = (typeof FinalizationRegistry === "function")
-    ? new FinalizationRegistry(ad => { toplanan.push({ad, ms: performance.now() - kurulduAn}); yazD2(); })
-    : null;
+    ? new FinalizationRegistry(() => { toplanan++; yaz(); }) : null;
 
-  function yazD2(mesaj){
-    const canli = zayif ? (zayif.deref() ? "evet" : "hayır") : "—";
-    const satirlar = [
-      ["a.komsu", "b   (döngünün bir yarısı)"],
-      ["b.komsu", "a   (diğer yarısı)"],
-      ["a hâlâ erişilebilir mi", canli + "   (WeakRef.deref)"],
-      ["toplanan nesne", toplanan.length + " / 2"]
-    ];
-    toplanan.forEach(t => satirlar.push(["↳ " + t.ad + " toplandı", f(t.ms,0) + " ms sonra"]));
-    let h = tablo(satirlar);
-    if(mesaj) h += '<p class="bekle">' + mesaj + "</p>";
-    if(toplanan.length === 2){
-      h += '<p class="hukum iyi">İkisi de toplandı. Birbirlerini gösterdikleri için referans sayaçları '
-         + 'hiçbir zaman sıfıra inmedi; yine de gittiler. Demek ki ölçüt sayaç değil, köklerden '
-         + 'erişilebilirlik. Saf referans sayan bir sistemde bu iki nesne programın sonuna kadar kalırdı.</p>';
-      $("#d2a").disabled = false;
+  function yaz(mesaj){
+    $("#v5").textContent = zayif ? (zayif.deref() ? "evet" : "hayır") : "—";
+    $("#v6").textContent = toplanan + " / 2";
+    $("#v7").textContent = t0 ? f((performance.now()-t0)/1000,1) + " s" : "—";
+    if(mesaj !== undefined){ $("#h2").className = "hukum bekle"; $("#h2").textContent = mesaj; }
+    if(toplanan === 2){
+      $("#h2").className = "hukum";
+      $("#h2").textContent = "İkisi de toplandı. Sayaçları hiç sıfıra inmedi; yine de gittiler.";
+      $("#d2a").disabled = false; $("#d2a").textContent = "Tekrar çalıştır";
     }
-    $("#s2").innerHTML = h;
   }
 
   $("#d2a").addEventListener("click", () => {
-    if(!kayit){ $("#s2").innerHTML = '<p class="uyari">Bu tarayıcıda FinalizationRegistry yok.</p>'; return; }
-    toplanan = [];
-    const a = { ad:"a", veri: dolgu(262144) };   // ~2 MB, JS heap'inde
-    const b = { ad:"b", veri: dolgu(262144) };
+    if(!kayit){ $("#h2").hidden = false; $("#h2").textContent = "Bu tarayıcıda FinalizationRegistry yok."; return; }
+    toplanan = 0; t0 = 0;
+    const a = { ad:"a", veri: dolgu(262144) }, b = { ad:"b", veri: dolgu(262144) };
     a.komsu = b; b.komsu = a;
-    kayit.register(a, "a"); kayit.register(b, "b");
+    kayit.register(a,"a"); kayit.register(b,"b");
     tutac = { a, b }; zayif = new WeakRef(a);
+    $("#t2").hidden = false; $("#h2").hidden = false;
     $("#d2a").disabled = true; $("#d2b").disabled = false;
-    yazD2("Kuruldu: ikişer megabaytlık iki nesne, birbirine bağlı ve şu an erişilebilir. "
-        + "Şimdi referansları bırakın.");
+    yaz("İki nesne birbirine bağlı ve erişilebilir. Şimdi referansları bırakın.");
   });
 
   $("#d2b").addEventListener("click", async () => {
-    tutac = null;
-    $("#d2b").disabled = true;
-    kurulduAn = performance.now();
-    yazD2("Referanslar bırakıldı. Çöp toplayıcının ne zaman çalışacağına tarayıcı karar verir, "
-        + "biz çağıramayız — bellek baskısı üretip bekliyoruz…");
-    for(let tur=0; tur<120 && toplanan.length < 2; tur++){
-      const cop = [];
-      for(let i=0;i<300;i++) cop.push(new Uint8Array(16384));
-      cop.length = 0;
+    tutac = null; t0 = performance.now(); $("#d2b").disabled = true;
+    yaz("Bırakıldı. Toplayıcının ne zaman çalışacağına tarayıcı karar verir — bekliyoruz…");
+    const sayac = setInterval(yaz, 200);
+    for(let tur=0; tur<150 && toplanan < 2; tur++){
+      const cop = []; for(let i=0;i<300;i++) cop.push(new Uint8Array(16384)); cop.length = 0;
       await bekle();
     }
-    if(toplanan.length < 2)
-      yazD2("Toplayıcı bu süre içinde çalışmadı; sayfayı bırakıp tekrar deneyin. "
-          + "Bu da bir gözlem: toplama anı programın değil, çalışma zamanının kararıdır.");
-  });
-
-  /* --------------------------------------------------------- 5 · sızıntı deneyi */
-  let sizan = [], sayac = null, baslangic = 0, basUsed = 0;
-  const PARCA_MB = 131072 * 8 / 1048576;   // 131.072 sayı × 8 bayt = 1 MB
-  function yazD3(ek){
-    const satirlar = [
-      ["global dizideki parça", sizan.length + " × " + f(PARCA_MB,0) + " MB"],
-      ["bizim istediğimiz toplam", f(sizan.length * PARCA_MB,0) + " MB"],
-      ["geçen süre", f((performance.now()-baslangic)/1000,1) + " s"]
-    ];
-    if(heapCanli){
-      const simdi = mb(performance.memory.usedJSHeapSize);
-      satirlar.push(["ölçülen heap", f(simdi) + " MB"]);
-      satirlar.push(["başlangıca göre", (simdi-basUsed >= 0 ? "+" : "") + f(simdi-basUsed) + " MB"]);
-    } else {
-      satirlar.push(["ölçülen heap", "tarayıcı sayacı dondurdu — yukarıdaki kare süresine bakın"]);
-    }
-    $("#s3").innerHTML = tablo(satirlar) + (ek ? '<p class="hukum">' + ek + "</p>" : "");
-  }
-  $("#d3a").addEventListener("click", () => {
-    baslangic = performance.now();
-    basUsed = heapCanli ? mb(performance.memory.usedJSHeapSize) : 0;
-    $("#d3a").disabled = true; $("#d3b").disabled = false; $("#d3c").disabled = false;
-    sayac = setInterval(() => {
-      for(let i=0;i<10;i++) sizan.push(dolgu(131072));
-      yazD3();
-    }, 1000);
-    yazD3();
-  });
-  $("#d3b").addEventListener("click", () => {
-    clearInterval(sayac); sayac = null;
-    $("#d3b").disabled = true; $("#d3a").disabled = false;
-    yazD3("Durduruldu ama bellek geri gelmedi: her parça hâlâ global dizide, yani erişilebilir. "
-        + "Toplayıcı kusursuz çalışıyor — alma hakkı yok. Sızıntının kaynağı unutulan referanstır.");
-  });
-  $("#d3c").addEventListener("click", () => {
-    clearInterval(sayac); sayac = null;
-    sizan = [];
-    $("#d3b").disabled = true; $("#d3c").disabled = true; $("#d3a").disabled = false;
-    yazD3("Dizi boşaltıldı. Tek satırlık düzeltme — referans gidince parçalar erişilemez oldu. "
-        + "Belleğin geri alınması toplayıcı bir sonraki turunu yaptığında olur; "
-        + "o tur nabız çizgisinde son bir sıçrama olarak görünür.");
+    clearInterval(sayac); yaz();
+    if(toplanan < 2) yaz("Toplayıcı bu sürede çalışmadı — toplama anı programın değil, çalışma zamanının kararıdır.");
   });
 })();
 </script>

@@ -57,11 +57,53 @@ except NameError:
     matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt                                   # noqa: E402
-from bellek_spyder import tema, goster, tablolar                  # noqa: E402
-from sunum import PLAN, bolum, _baslik                            # noqa: E402
+from bellek_spyder import tema, goster, tablolar, calistir        # noqa: E402
 import nerede as ram                                              # noqa: E402
 
 tema(TEMA)
+
+# ----------------------------------------------------------------------------------
+# Sunum planı: (anahtar, başlık, dosya, slayt, sınıfta söylenecek cümle, kaç adımda bir figür)
+# ----------------------------------------------------------------------------------
+PLAN = [
+    ("stack", "1 · Çağrı yığını", "ornekler/01_cagri_yigini.py", "slayt 12-13",
+     "Her çağrı stack'e bir frame ekler, her dönüş onu tek hamlede siler (LIFO). "
+     "Bu programda heap hiç kullanılmaz.", 1),
+
+    ("heap", "2 · Heap ve ömür", "ornekler/02_heap_omur.py", "slayt 19",
+     "Frame çağrıyla gider; heap'teki liste, referansı kaldıkça yaşar. "
+     "x = liste_yap(3) döndükten sonra frame yok ama nesne duruyor.", 1),
+
+    ("dongu", "3 · Döngüsel referans", "ornekler/03_dongusel_referans.py", "slayt 33",
+     "Birbirini gösteren iki nesnenin sayacı sıfıra inmez. Ölçüt sayaç değil "
+     "erişilebilirlik olmalı: bu yüzden CPython bir de döngü toplayıcı taşır.", 3),
+
+    ("sizinti", "4 · GC'li dilde sızıntı", "ornekler/05_sizinti.py", "slayt 42",
+     "Global listeye eklenen her veri canlı kalır. GC kusursuz çalışıyor — "
+     "sorun unutulan referans, yani mantık hatası.", 2),
+]
+
+
+def _baslik(m, alt=""):
+    print("\n" + "=" * 78)
+    print(m)
+    if alt:
+        print(alt)
+    print("=" * 78)
+
+
+def bolum(anahtar):
+    """Tek bir bölümü çalıştırır ve izi döndürür."""
+    k, baslik, dosya, slayt, cumle, her = next(p for p in PLAN if p[0] == anahtar)
+    _baslik(f"{baslik}   ({slayt})", cumle)
+    print(f"-- {dosya} çalışıyor, çıktısı aşağıda --")
+    iz = calistir(os.path.join(KLASOR, dosya), her=her)
+
+    son = iz["adimlar"][-1]
+    canli = [n for n in son["heap"] if n.get("durum") != "silindi"]
+    print(f"bitişte: stack {len(son['stack'])} frame · heap {len(canli)} canlı nesne "
+          f"· izlenen heap {son.get('heap_bayt', 0):,} bayt".replace(",", "."))
+    return iz
 CIKTI = os.path.join(KLASOR, "cikti")
 
 

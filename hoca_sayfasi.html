@@ -77,6 +77,23 @@ select{font:500 .88rem var(--govde);color:var(--yazi);background:var(--kagit);
 .iyi{color:var(--olcu)}
 .uyari{color:var(--cop)}
 .not{font-size:.85rem;color:var(--soluk);max-width:62ch}
+pre.kod{font-family:var(--mono);font-size:.82rem;line-height:1.5;background:var(--izgara);
+  border:1px solid var(--cizgi);border-radius:8px;padding:.7rem .85rem;margin:0;
+  overflow-x:auto;white-space:pre;min-width:0}
+.eslesme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.9rem;margin-top:1rem;align-items:start}
+@media (max-width:640px){.eslesme{grid-template-columns:minmax(0,1fr)}}
+.olcum{border-left:3px solid var(--heap);padding-left:.9rem;font-family:var(--mono);
+  font-size:.82rem;font-variant-numeric:tabular-nums;min-width:0}
+.olcum div{padding:.1rem 0;overflow-wrap:anywhere}
+.olcum b{color:var(--heap);font-weight:700}
+.tablosar{overflow-x:auto;margin-top:1rem}
+table.adres{border-collapse:collapse;font-family:var(--mono);font-size:.8rem;
+  font-variant-numeric:tabular-nums;width:100%;min-width:34rem}
+table.adres th{text-align:left;font-weight:600;color:var(--soluk);font-size:.7rem;
+  letter-spacing:.05em;text-transform:uppercase;padding:.3rem .8rem .35rem 0;
+  border-bottom:1px solid var(--cizgi);white-space:nowrap}
+table.adres td{padding:.3rem .8rem .3rem 0;border-bottom:1px solid var(--izgara);vertical-align:baseline}
+table.adres td.adr{color:var(--vurgu);font-weight:700}
 ul{max-width:62ch;padding-left:1.1rem}
 li{margin:.3rem 0}
 .sira{font-family:var(--mono);color:var(--soluk);font-size:.8rem}
@@ -88,9 +105,10 @@ li{margin:.3rem 0}
 <header>
   <p class="etiket">Programlama Dilleri · Hafta 6 · Bellek Yönetimi ve Çalışma Zamanı</p>
   <h1>Bu sayfa sizin bilgisayarınızın belleğini ölçüyor</h1>
-  <p class="giris">Aşağıdaki sayıların hiçbiri önceden hazırlanmış değil. Hepsi bu sekme açıkken,
-  bu makinede, şu anda ölçülüyor. Dört deneyin her biri dersin bir slaydına karşılık geliyor ve
-  her ölçümün yanında onu üreten API yazıyor.</p>
+  <p class="giris">Aşağıdaki sayılar önceden hazırlanmış değil: bu sekme açıkken, bu makinede,
+  şu anda ölçülüyor. Dört deneyin her biri dersin bir slaydına karşılık geliyor ve her ölçümün
+  yanında onu üreten API yazıyor. Son bölümde ise dersin Python tarafı var: hangi satırın
+  RAM'de hangi adrese düştüğü, <code>id()</code> ve <code>mincore</code> çıktılarıyla.</p>
 </header>
 
 <section class="kart">
@@ -187,6 +205,93 @@ li{margin:.3rem 0}
   <p class="not">Dersin Python tarafında aynı üç soruyu <code>id()</code> + <code>vmmap</code> +
   <code>mincore</code> ile ölçen bir araç var (<code>nerede.py</code>); o araç macOS ve Linux içindir,
   Windows'ta çalışmaz — oradaki karşılığı VMMap'tir.</p>
+</section>
+
+<section class="kart">
+  <div class="baslik"><h2>7 · Python tarafı: hangi satır, RAM'de hangi adres</h2>
+    <span class="slayt">slayt 5 · 19 · 33</span></div>
+  <p>Yukarıdaki deneyler tarayıcıda çalıştığı için adres gösteremiyor. Dersin dili Python ve orada
+  gösterebiliyoruz: CPython'da <code>id(nesne)</code> doğrudan nesnenin <strong>sanal
+  adresi</strong>dir. Aşağıdaki tablo uydurma değil — depodaki <code>nerede.py</code> aracının
+  gerçek çıktısı. Her satırda solda yazdığımız Python kodu, sağda o kodun ürettiği nesnenin
+  bellekteki yeri var.</p>
+
+  <div class="tablosar">
+  <table class="adres">
+    <thead><tr><th>Python kodu</th><th>adres — id(nesne)</th><th>bölge</th><th>getsizeof</th><th>RAM'de mi</th></tr></thead>
+    <tbody>
+      <tr><td>x = 42</td><td class="adr">0x104102f80</td><td>static (__DATA)</td><td>28 bayt</td><td>evet</td></tr>
+      <tr><td>s = 'bellek'</td><td class="adr">0x1035d29a0</td><td>heap</td><td>47 bayt</td><td>evet</td></tr>
+      <tr><td>a = [1, 2, 3]</td><td class="adr">0x10352be80</td><td>heap</td><td>88 bayt</td><td>evet</td></tr>
+      <tr><td>buyuk = [0] * 2_000_000</td><td class="adr">0x1037f5bc0</td><td>heap</td><td>16.000.056 bayt · 977 sayfa</td><td><b>hayır</b></td></tr>
+      <tr><td>def fonksiyon(): pass</td><td class="adr">0x103661300</td><td>heap</td><td>160 bayt</td><td>evet</td></tr>
+      <tr><td>import sys</td><td class="adr">0x1034c3a10</td><td>heap</td><td>72 bayt</td><td>evet</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="not">Tablodaki iki satır dersin tam konusu. <strong><code>x = 42</code> heap'te
+  değil, <code>__DATA</code> bölgesinde:</strong> CPython küçük tam sayıları program başlarken
+  bir kez yaratıp statik alanda tutar, her <code>42</code> yazdığınızda aynı nesneyi
+  gösterirsiniz. <strong>16 MB'lık liste ise 977 sayfaya yayılmış ve hepsi fiziksel RAM'de
+  değil</strong> — tarayıcıdaki 3. deneyin Python'daki aynısı: ayrılmış olmak RAM'de olmak
+  değildir.</p>
+
+  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Referans sayacı gerçekten değişiyor mu</h3>
+  <div class="eslesme">
+    <pre class="kod">a = [1, 2, 3]
+kutu   = [a]          # 2. yol
+sozluk = {'k': a}     # 3. yol
+del kutu
+del sozluk</pre>
+    <div class="olcum">
+      <div>iki kap da bağlıyken &nbsp;→ sayaç <b>3</b></div>
+      <div>del kutu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ sayaç <b>2</b></div>
+      <div>del sozluk &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ sayaç <b>1</b></div>
+      <div style="color:var(--soluk)">sys.getrefcount(a) − 1</div>
+    </div>
+  </div>
+  <p class="not">Atama kopyalamaz, bağlar: üç isim de tek nesneyi gösterir ve sayaç bunu sayar.
+  Ama birbirini gösteren iki nesnede bu sayaç asla sıfıra inmez — yukarıdaki 4. deneyin
+  gösterdiği şey buydu, Python'da onu <code>gc.collect()</code> çözer.</p>
+
+  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Ayırmak RAM kaplamak değildir — Python'da</h3>
+  <div class="eslesme">
+    <pre class="kod">buf = mmap.mmap(-1, 256*1024*1024)
+# hiç dokunmadan:
+mincore(adres, 256 MB)
+# yarısına dokun:
+buf[:128*1024*1024] = b'\x01' * ...</pre>
+    <div class="olcum">
+      <div>ayrılan alan &nbsp;→ 256 MB, adres <b>0x10a27c000</b></div>
+      <div>toplam sayfa &nbsp;→ 16.384</div>
+      <div>dokunmadan RAM'de &nbsp;→ <b>0 sayfa</b></div>
+      <div>yarısına dokununca &nbsp;→ <b>8.192 sayfa</b></div>
+      <div>RSS: 19,3 MB → ayırınca 19,3 MB → dokununca <b>147,5 MB</b></div>
+    </div>
+  </div>
+  <p class="not">256 MB istendi, süreç bir bayt bile büyümedi. Fiziksel sayfalar ancak yazıldıkça
+  geldi ve tam yarısına dokunulduğu için tam yarısı (8.192 / 16.384) RAM'e girdi.</p>
+
+  <h3 style="font-family:var(--display);font-size:1rem;margin:1.6rem 0 0">Hangi deney, hangi kod</h3>
+  <div class="tablosar">
+  <table class="adres">
+    <thead><tr><th>Bu sayfadaki deney</th><th>Depodaki Python karşılığı</th></tr></thead>
+    <tbody>
+      <tr><td>3 · Ayırmak RAM kaplamak değildir</td><td>nerede.py → ayirmak_rame_yazmak_degildir()</td></tr>
+      <tr><td>4 · Ölçüt erişilebilirlik</td><td>ornekler/03_dongusel_referans.py</td></tr>
+      <tr><td>5 · Sızıntı</td><td>ornekler/04_unutulan_referans.py · 05_sizinti.py</td></tr>
+      <tr><td>2 · Çalışma zamanının nabzı</td><td>bellek_izleyici.py (adım adım stack + heap)</td></tr>
+      <tr><td>7 · Bu bölümdeki adresler</td><td>nerede.py → nerede(nesne)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="not">Bu bölümdeki çıktılar bir MacBook Air'de alındı; orada bellek sayfası 16 KB
+  (Windows ve Intel'de 4 KB olur) ve adresler her çalıştırmada değişir — sabit olan, hangi
+  nesnenin hangi bölgeye düştüğü ve sayfaların ne zaman RAM'e girdiğidir. Kodu kendiniz
+  çalıştırmak isterseniz depodaki <code>nerede.py</code> yeterli; <code>rapor()</code> çağrısı
+  bütün bu tabloyu kendi makinenizde yeniden üretir (macOS/Linux).</p>
 </section>
 
 <p class="not" style="margin-top:1.5rem">Ölçüm araçları: <code>navigator.deviceMemory</code> ·

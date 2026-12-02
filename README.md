@@ -44,7 +44,6 @@ hatalarının (page fault) maliyetidir — yani ayırma anında 128 MB fiziksel 
 | `bellek_izleyici.py` | **Ölçen parça.** Bir Python programını adım adım çalıştırıp her adımda stack + heap anlık görüntüsü alır. Terminalde canlı ASCII görünüm verir ya da JSON iz yazar. |
 | `bellek_spyder.py` | **Çizen parça.** Aynı izi matplotlib ile çizer: solda kod ve stack frame'leri, sağda heap nesneleri, aralarında referans okları. |
 | `sunum_vscode.py` | **Sınıf demosu (VS Code).** `# %%` hücreleri; Interactive Window'da Shift+Enter ile bölüm bölüm ilerler. Jupyter eklentisi yoksa figürleri `cikti/` klasörüne PNG yazar. |
-| `sunum.py` | Aynı demonun Spyder sürümü (F5). |
 | `nerede.py` | **"RAM'imde tam olarak nerede?"** Simülasyon değil, işletim sisteminin kendi sayıları: adres, bölge, sayfanın fiziksel RAM'de olup olmadığı. |
 | `gorsel.html` | Tarayıcıda 8 senaryoyu adım adım oynatan anlatım sayfası. Kendi `iz.json` dosyanızı da yükleyebilirsiniz. |
 | `ornekler/` | Dersin slaytlarına karşılık gelen beş küçük Python programı. |

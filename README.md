@@ -48,7 +48,6 @@ hatalarının (page fault) maliyetidir — yani ayırma anında 128 MB fiziksel 
 | `nerede.py` | **"RAM'imde tam olarak nerede?"** Simülasyon değil, işletim sisteminin kendi sayıları: adres, bölge, sayfanın fiziksel RAM'de olup olmadığı. |
 | `gorsel.html` | Tarayıcıda 8 senaryoyu adım adım oynatan anlatım sayfası. Kendi `iz.json` dosyanızı da yükleyebilirsiniz. |
 | `ornekler/` | Dersin slaytlarına karşılık gelen beş küçük Python programı. |
-| `BENIOKU.md` | Ayrıntılı kullanım notları (bu dosyanın uzun hali). |
 
 ---
 

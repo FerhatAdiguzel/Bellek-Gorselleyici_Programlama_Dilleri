@@ -1,0 +1,18 @@
+{
+  // Klasordeki .venv/ otomatik secilir; bu satir garantiye alir.
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+
+  // Code Runner (Ctrl+Alt+N) PATH'teki "python"u kullanir; o da homebrew 3.15
+  // (matplotlib yok, PEP 668 nedeniyle kurulamaz da). Venv'i zorluyoruz.
+  "code-runner.executorMap": {
+    "python": "\"$workspaceRoot/.venv/bin/python\" -u"
+  },
+  "code-runner.fileDirectoryAsCwd": true,
+  "code-runner.runInTerminal": true,
+
+  "jupyter.interactiveWindow.cellMarker.default": "# %%",
+  "jupyter.interactiveWindow.textEditor.executeSelection": true,
+  "jupyter.themeMatplotlibPlots": false,
+  "files.encoding": "utf8"
+}

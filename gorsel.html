@@ -1,0 +1,835 @@
+<title>Bellek Sahnesi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: tek kolon akis; sahne = kod | stack | heap uc panel, telefonda dikey yigin */
+:root{
+  --bg:#f6f6f4; --yuzey:#ffffff; --yuzey2:#eeeeec; --cizgi:#d7d7d2;
+  --fg:#1b1b19; --fg2:#5d5d57; --fg3:#8a8a82;
+  --vurgu:#3d4ed6; --vurgu-zemin:#e6e8fb;
+  --stack:#0e7a74; --stack-zemin:#d9efed;
+  --heap:#b4600c; --heap-zemin:#fbeada;
+  --cop:#a52828; --cop-zemin:#f7dede;
+  --isaret:#1d7a33; --isaret-zemin:#dcf0df;
+  --kod-zemin:#1c1d22; --kod-fg:#e8e8e3; --kod-aktif:#33353f;
+  --golge:0 1px 2px rgba(20,20,18,.06),0 8px 24px rgba(20,20,18,.05);
+  --baslik:"Space Grotesk",system-ui,sans-serif;
+  --govde:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141418; --yuzey:#1c1d22; --yuzey2:#23242b; --cizgi:#32333c;
+  --fg:#edede8; --fg2:#a9a9a2; --fg3:#7b7b75;
+  --vurgu:#9aa6ff; --vurgu-zemin:#242742;
+  --stack:#5fd3c9; --stack-zemin:#17322f;
+  --heap:#f0b36a; --heap-zemin:#352518;
+  --cop:#f08a8a; --cop-zemin:#3a1f1f;
+  --isaret:#86d79a; --isaret-zemin:#1b3322;
+  --kod-zemin:#101116; --kod-fg:#e8e8e3; --kod-aktif:#2a2c36;
+  --golge:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#141418; --yuzey:#1c1d22; --yuzey2:#23242b; --cizgi:#32333c;
+  --fg:#edede8; --fg2:#a9a9a2; --fg3:#7b7b75;
+  --vurgu:#9aa6ff; --vurgu-zemin:#242742;
+  --stack:#5fd3c9; --stack-zemin:#17322f;
+  --heap:#f0b36a; --heap-zemin:#352518;
+  --cop:#f08a8a; --cop-zemin:#3a1f1f;
+  --isaret:#86d79a; --isaret-zemin:#1b3322;
+  --kod-zemin:#101116; --kod-fg:#e8e8e3; --kod-aktif:#2a2c36;
+  --golge:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--govde);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 3rem}
+.kap{max-width:1180px;margin:0 auto}
+h1,h2,h3,h4{font-family:var(--baslik);text-wrap:balance;margin:0}
+.etiket{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);font-weight:600}
+code,kbd{font-family:var(--mono)}
+
+/* ---- baslik ---- */
+header{padding-block:2.4rem 1.4rem;border-bottom:1px solid var(--cizgi)}
+header h1{font-size:clamp(1.8rem,5vw,2.7rem);letter-spacing:-.02em;line-height:1.08}
+header p.alt{color:var(--fg2);max-width:62ch;margin:.7rem 0 0;font-size:1.02rem}
+.kunye{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}
+.cip{font-size:.74rem;padding:.26rem .6rem;border-radius:999px;border:1px solid var(--cizgi);
+  background:var(--yuzey);color:var(--fg2);font-weight:500}
+.cip.v{background:var(--vurgu-zemin);border-color:transparent;color:var(--vurgu);font-weight:600}
+
+/* ---- senaryo secimi ---- */
+nav.senaryolar{display:flex;gap:.4rem;overflow-x:auto;padding:1rem 0 .2rem;scrollbar-width:thin}
+nav.senaryolar button{flex:0 0 auto;font:inherit;font-size:.82rem;font-weight:500;cursor:pointer;
+  background:var(--yuzey);color:var(--fg2);border:1px solid var(--cizgi);border-radius:999px;padding:.4rem .85rem;
+  display:flex;gap:.45rem;align-items:center}
+nav.senaryolar button .no{font-family:var(--mono);font-size:.72rem;color:var(--fg3)}
+nav.senaryolar button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+nav.senaryolar button[aria-selected="true"] .no{color:var(--bg);opacity:.6}
+
+/* ---- sahne ---- */
+.sahne{display:grid;grid-template-columns:minmax(0,0.95fr) minmax(0,1.25fr);gap:1rem;margin-top:1rem}
+@media (max-width:860px){.sahne{grid-template-columns:1fr}}
+.panel{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge);min-width:0}
+.panel>.ust{display:flex;justify-content:space-between;align-items:center;gap:.6rem;
+  padding:.6rem .85rem;border-bottom:1px solid var(--cizgi)}
+.panel>.ust h3{font-size:.82rem;letter-spacing:.04em;text-transform:uppercase}
+
+/* kod */
+.kodkutu{background:var(--kod-zemin);border-radius:0 0 13px 13px;overflow-x:auto;padding:.7rem 0}
+.kodkutu .sat{display:grid;grid-template-columns:2.6rem 1fr;gap:.6rem;font-family:var(--mono);font-size:.8rem;
+  color:#b9bac4;padding:.08rem .85rem;white-space:pre;transition:background .18s}
+.kodkutu .sat .n{color:#63656f;text-align:right;user-select:none}
+.kodkutu .sat.aktif{background:var(--kod-aktif);color:var(--kod-fg);box-shadow:inset 3px 0 0 var(--vurgu)}
+.kodkutu .sat.aktif .n{color:var(--vurgu)}
+
+/* bellek bolgeleri */
+.bellek{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media (max-width:560px){.bellek{grid-template-columns:1fr}}
+.bolge{padding:.75rem;min-height:290px;min-width:0}
+.bolge+.bolge{border-left:1px solid var(--cizgi)}
+@media (max-width:560px){.bolge+.bolge{border-left:0;border-top:1px solid var(--cizgi)}}
+.bolge>.bas{display:flex;align-items:baseline;gap:.4rem;margin-bottom:.55rem}
+.bolge>.bas b{font-family:var(--baslik);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.bolge>.bas small{font-size:.68rem;color:var(--fg3)}
+.bolge.s>.bas b{color:var(--stack)} .bolge.h>.bas b{color:var(--heap)}
+.yigin{display:flex;flex-direction:column;gap:.4rem}
+
+/* frame */
+.frame{border:1px solid var(--stack);background:var(--stack-zemin);border-radius:9px;padding:.42rem .55rem;
+  animation:gir .22s ease-out}
+.frame.ust{box-shadow:0 0 0 2px color-mix(in srgb,var(--stack) 35%,transparent)}
+.frame .fad{display:flex;justify-content:space-between;gap:.5rem;font-family:var(--mono);font-size:.76rem;
+  font-weight:700;color:var(--stack)}
+.frame .fad small{font-weight:400;color:var(--fg3)}
+.yerel{display:flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.74rem;margin-top:.22rem;
+  flex-wrap:wrap}
+.yerel .ad{font-weight:600}
+.yerel .dg{color:var(--fg2);overflow-wrap:anywhere}
+.nokta{width:9px;height:9px;border-radius:50%;background:var(--heap);flex:0 0 auto}
+
+/* heap nesnesi */
+.nesne{border:1px solid var(--heap);background:var(--heap-zemin);border-radius:9px;padding:.42rem .55rem;
+  animation:gir .22s ease-out;transition:opacity .25s,transform .25s,border-color .25s,background .25s}
+.nesne .nbas{display:flex;justify-content:space-between;gap:.4rem;align-items:baseline}
+.nesne .tur{font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--heap)}
+.nesne .dg{font-family:var(--mono);font-size:.78rem;overflow-wrap:anywhere}
+.nesne .olcu{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.26rem;font-size:.66rem;color:var(--fg2)}
+.nesne .olcu span{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:5px;padding:0 .3rem;
+  font-family:var(--mono)}
+.nesne[data-durum="kok"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--heap) 30%,transparent)}
+.nesne[data-durum="isaretli"]{border-color:var(--isaret);background:var(--isaret-zemin)}
+.nesne[data-durum="isaretli"] .tur{color:var(--isaret)}
+.nesne[data-durum="cop"]{border-color:var(--cop);background:var(--cop-zemin);border-style:dashed}
+.nesne[data-durum="cop"] .tur{color:var(--cop)}
+.nesne[data-durum="silindi"]{opacity:.22;transform:scale(.96);border-style:dotted}
+@keyframes gir{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+svg.oklar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.bos{font-size:.76rem;color:var(--fg3);border:1px dashed var(--cizgi);border-radius:9px;padding:.6rem;text-align:center}
+
+/* olcum serisi */
+.olcumler{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-top:.75rem}
+.olcum{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:10px;padding:.5rem .6rem}
+.olcum b{display:block;font-family:var(--mono);font-size:1.02rem;font-variant-numeric:tabular-nums}
+.olcum small{font-size:.66rem;color:var(--fg3);letter-spacing:.04em;text-transform:uppercase}
+
+/* kontrol */
+.kontrol{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:.9rem;
+  background:var(--yuzey);border:1px solid var(--cizgi);border-radius:12px;padding:.55rem .65rem}
+.kontrol button{font:inherit;font-size:.82rem;cursor:pointer;border:1px solid var(--cizgi);background:var(--yuzey2);
+  color:var(--fg);border-radius:8px;padding:.34rem .6rem;font-weight:500}
+.kontrol button:hover{border-color:var(--vurgu);color:var(--vurgu)}
+.kontrol button.ana{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:6.4rem}
+.kontrol button:focus-visible,nav.senaryolar button:focus-visible,select:focus-visible,label.dosya:focus-within{
+  outline:2px solid var(--vurgu);outline-offset:2px}
+.kontrol input[type=range]{flex:1 1 140px;min-width:110px;accent-color:var(--vurgu)}
+.kontrol .sayac{font-family:var(--mono);font-size:.76rem;color:var(--fg2);font-variant-numeric:tabular-nums}
+
+/* anlatim */
+.anlatim{margin-top:.8rem;background:var(--yuzey);border:1px solid var(--cizgi);border-left:3px solid var(--vurgu);
+  border-radius:10px;padding:.7rem .85rem}
+.anlatim p{margin:0;font-size:.95rem}
+.anlatim .kural{margin-top:.5rem;font-size:.84rem;color:var(--fg2)}
+.anlatim .kural b{color:var(--fg)}
+
+/* bolumler */
+section.blm{margin-top:3rem}
+section.blm>h2{font-size:clamp(1.25rem,3.4vw,1.7rem);letter-spacing:-.01em}
+section.blm>p.gir{color:var(--fg2);max-width:68ch;margin:.5rem 0 1.2rem}
+.izgara{display:grid;gap:.85rem;grid-template-columns:repeat(auto-fit,minmax(265px,1fr))}
+.kart{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:12px;padding:.9rem;box-shadow:var(--golge)}
+.kart h4{font-size:.95rem;margin-bottom:.3rem}
+.kart p{font-size:.86rem;color:var(--fg2);margin:.2rem 0 .55rem}
+pre{background:var(--kod-zemin);color:var(--kod-fg);border-radius:9px;padding:.7rem .8rem;overflow-x:auto;
+  font-family:var(--mono);font-size:.76rem;line-height:1.5;margin:0}
+pre .yr{color:#7f8291}
+pre .kw{color:#9aa6ff} pre .st{color:#f0b36a}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+.sarma{overflow-x:auto;border:1px solid var(--cizgi);border-radius:12px;background:var(--yuzey)}
+th,td{text-align:left;padding:.5rem .65rem;border-bottom:1px solid var(--cizgi);vertical-align:top}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fg3);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+td code{font-size:.78rem}
+label.dosya{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:500;cursor:pointer;
+  background:var(--vurgu-zemin);color:var(--vurgu);border-radius:8px;padding:.4rem .7rem}
+label.dosya input{display:none}
+.durum{font-size:.78rem;color:var(--fg2);margin-left:.2rem}
+footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--cizgi);font-size:.8rem;color:var(--fg3)}
+</style>
+
+<div class="kap">
+<header>
+  <span class="etiket">Programlama Dilleri · Hafta 6 · Bellek yönetimi ve çalışma zamanı</span>
+  <h1>Bellek Sahnesi</h1>
+  <p class="alt">Hocanın sorusu: <em>çalışan kodumuzun belleğini dinamik olarak bilebilir miyiz, görselleştirmesini nasıl kodlarız?</em>
+  Cevap: evet — <code>sys.settrace</code> cağrı yığınını, <code>sys.getsizeof</code> nesne boyutunu,
+  <code>sys.getrefcount</code> referans sayacını, <code>tracemalloc</code> toplam heap kullanımını verir.
+  Aşağıdaki sahne tam olarak bu ölçümleri adım adım oynatır.</p>
+  <div class="kunye">
+    <span class="cip v">stack · frame</span><span class="cip v">heap · nesne</span>
+    <span class="cip">referans sayma</span><span class="cip">işaretle-süpür</span>
+    <span class="cip">sızıntı</span><span class="cip">ölçüm araçları</span>
+  </div>
+</header>
+
+<nav class="senaryolar" id="senaryolar" role="tablist" aria-label="Senaryolar"></nav>
+
+<div class="sahne">
+  <div class="panel">
+    <div class="ust"><h3 id="prgAd">program</h3><span class="etiket" id="prgDil">python</span></div>
+    <div class="kodkutu" id="kodkutu"></div>
+  </div>
+  <div class="panel">
+    <div class="ust"><h3>Bellek</h3><span class="etiket" id="olayEt">adım</span></div>
+    <div class="bellek" id="bellek">
+      <div class="bolge s">
+        <div class="bas"><b>Stack</b><small>frame'ler · aşağı doğru büyür</small></div>
+        <div class="yigin" id="stackAlan"></div>
+      </div>
+      <div class="bolge h">
+        <div class="bas"><b>Heap</b><small>çalışırken istenen veri</small></div>
+        <div class="yigin" id="heapAlan"></div>
+      </div>
+      <svg class="oklar" id="oklar" aria-hidden="true"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="olcumler" id="olcumler"></div>
+
+<div class="kontrol">
+  <button id="basa" title="Başa dön">⏮</button>
+  <button id="geri" title="Bir adım geri (←)">◀ geri</button>
+  <button id="oynat" class="ana">▶ oynat</button>
+  <button id="ileri" title="Bir adım ileri (→)">ileri ▶</button>
+  <button id="sona" title="Sona git">⏭</button>
+  <input type="range" id="kaydirac" min="0" max="1" value="0" aria-label="Adım">
+  <span class="sayac" id="sayac">0 / 0</span>
+  <select id="hiz" aria-label="Hız">
+    <option value="1400">yavaş</option>
+    <option value="850" selected>normal</option>
+    <option value="380">hızlı</option>
+  </select>
+</div>
+
+<div class="anlatim">
+  <p id="anlatimP">Bir senaryo seçin ve <b>oynat</b>'a basın.</p>
+  <div class="kural" id="kuralP"></div>
+</div>
+
+<section class="blm">
+  <span class="etiket">01 · ölçüm</span>
+  <h2>Bunu nasıl kodladık?</h2>
+  <p class="gir">Sahnedeki her kutu uydurma değil: ölçülebilir bir değerin karşılığı. Bellek izlemenin tamamı
+  standart kütüphaneyle yapılır — ekstra paket yok.</p>
+  <div class="izgara">
+    <div class="kart">
+      <h4>1 · Stack: <code>sys.settrace</code></h4>
+      <p>Yorumlayıcı her satır, her çağrı ve her dönüşte bizim fonksiyonumuzu çağırır. Frame zincirini
+      <code>f_back</code> ile yukarı yürüyüp çağrı yığınını okuruz.</p>
+<pre><span class="kw">def</span> kanca(frame, olay, arg):
+    <span class="yr"># olay: 'call' | 'line' | 'return'</span>
+    f, yigin = frame, []
+    <span class="kw">while</span> f: yigin.append((f.f_code.co_name,
+                            f.f_lineno,
+                            <span class="kw">dict</span>(f.f_locals))); f = f.f_back
+    <span class="kw">return</span> kanca
+
+sys.settrace(kanca)</pre>
+    </div>
+    <div class="kart">
+      <h4>2 · Heap: <code>getsizeof</code> + <code>getrefcount</code></h4>
+      <p>Her yerel değişkenin değeri için nesnenin boyutunu ve referans sayacını okuruz. Sayaç 0'a inerse
+      CPython nesneyi o anda siler.</p>
+<pre>sys.getsizeof([1,2,3])   <span class="yr"># 88 bayt</span>
+sys.getsizeof(0)         <span class="yr"># 28 bayt (!)</span>
+sys.getrefcount(nesne)-1 <span class="yr"># ölçümün kendi eli hariç</span>
+gc.get_threshold()       <span class="yr"># (2000, 10, 10) kuşak eşikleri</span>
+gc.collect()             <span class="yr"># döngüleri topla -> sayı</span></pre>
+    </div>
+    <div class="kart">
+      <h4>3 · Toplam: <code>tracemalloc</code></h4>
+      <p>Sızıntı avı burada: ayrılan toplam baytı ve zirveyi verir, hangi satırın ne kadar ayırdığını
+      <code>snapshot()</code> ile gösterir.</p>
+<pre>tracemalloc.start()
+kullanim, zirve = tracemalloc.get_traced_memory()
+<span class="kw">print</span>(<span class="kw">f</span><span class="st">"{kullanim/1e6:.1f} MB"</span>)
+
+<span class="yr"># en çok ayıran satırlar</span>
+<span class="kw">for</span> s <span class="kw">in</span> tracemalloc.take_snapshot() \
+        .statistics(<span class="st">'lineno'</span>)[:3]: <span class="kw">print</span>(s)</pre>
+    </div>
+  </div>
+</section>
+
+<section class="blm">
+  <span class="etiket">02 · kendi programınız</span>
+  <h2>Gerçek izi buraya yükleyin</h2>
+  <p class="gir">Yanındaki <code>bellek_izleyici.py</code> aracı, verdiğiniz herhangi bir Python dosyasını
+  çalıştırır ve her adımın stack + heap anlık görüntüsünü JSON olarak yazar. O JSON'u burada açarsanız sahne
+  sizin kodunuzu oynatır.</p>
+  <div class="izgara">
+    <div class="kart">
+      <h4>Çalıştırma</h4>
+<pre>$ python3 bellek_izleyici.py ornekler/02_heap_omur.py
+$ python3 bellek_izleyici.py kendi_kodum.py -o iz.json
+$ python3 bellek_izleyici.py --kendi-testi</pre>
+      <p style="margin-top:.6rem">Birincisi terminalde ASCII canlı görünüm basar, ikincisi bu sayfanın
+      okuduğu izi üretir, üçüncüsü ölçümlerin doğruluğunu kanıtlar.</p>
+      <label class="dosya" tabindex="0">iz.json yükle<input type="file" id="izDosya" accept=".json,application/json"></label>
+      <span class="durum" id="izDurum"></span>
+    </div>
+    <div class="kart">
+      <h4>İz biçimi (şema)</h4>
+<pre>{
+  <span class="st">"program"</span>: <span class="st">"kendi_kodum.py"</span>,
+  <span class="st">"kod"</span>: [<span class="st">"satır 1"</span>, <span class="st">"satır 2"</span>, …],
+  <span class="st">"adimlar"</span>: [{
+    <span class="st">"satir"</span>: 7, <span class="st">"olay"</span>: <span class="st">"cagri"</span>,
+    <span class="st">"anlatim"</span>: <span class="st">"…"</span>,
+    <span class="st">"stack"</span>: [{<span class="st">"ad"</span>:<span class="st">"main"</span>,<span class="st">"satir"</span>:7,
+       <span class="st">"yereller"</span>:[{<span class="st">"ad"</span>:<span class="st">"x"</span>,<span class="st">"deger"</span>:<span class="st">"[0,0]"</span>,<span class="st">"ref"</span>:<span class="st">"n2"</span>}]}],
+    <span class="st">"heap"</span>: [{<span class="st">"id"</span>:<span class="st">"n2"</span>,<span class="st">"tur"</span>:<span class="st">"list"</span>,<span class="st">"deger"</span>:<span class="st">"[0,0]"</span>,
+       <span class="st">"bayt"</span>:72,<span class="st">"say"</span>:1,<span class="st">"kok"</span>:<span class="kw">true</span>,<span class="st">"baglar"</span>:[]}],
+    <span class="st">"heap_bayt"</span>: 13822
+  }]
+}</pre>
+    </div>
+  </div>
+</section>
+
+<section class="blm">
+  <span class="etiket">03 · diller</span>
+  <h2>Aynı soruyu başka dilde sormak</h2>
+  <p class="gir">Her dilin çalışma zamanı belleği farklı biri temizler; dolayısıyla izleme aracı da değişir.</p>
+  <div class="sarma">
+  <table>
+    <thead><tr><th>Dil</th><th>Yöntem</th><th>Kim temizler</th><th>Çalışırken nasıl izlenir</th></tr></thead>
+    <tbody>
+      <tr><td>C</td><td>manuel <code>malloc/free</code></td><td>programcı</td>
+        <td><code>valgrind --leak-check=full</code>, <code>gcc -fsanitize=address</code></td></tr>
+      <tr><td>C++</td><td>manuel + RAII</td><td>yıkıcı · akıllı işaretçi</td>
+        <td>ASan, <code>heaptrack</code>, <code>massif</code></td></tr>
+      <tr><td>Rust</td><td>ownership</td><td>derleyici kuralları</td>
+        <td>çoğu hata derleme zamanında; <code>dhat</code> ile heap profili</td></tr>
+      <tr><td>Java</td><td>izleyen (kuşaklı) GC</td><td>runtime</td>
+        <td><code>java -Xlog:gc</code>, JFR, <code>jmap -histo</code></td></tr>
+      <tr><td>Python</td><td>referans sayma + döngü GC</td><td>runtime</td>
+        <td><code>tracemalloc</code>, <code>gc</code>, <code>sys.getrefcount</code>, <code>sys.settrace</code></td></tr>
+      <tr><td>JavaScript · V8</td><td>kuşaklı + eşzamanlı</td><td>runtime</td>
+        <td><code>performance.memory</code>, DevTools heap snapshot</td></tr>
+      <tr><td>ESP32 · gömülü</td><td>statik + havuz</td><td>önceden planlanır</td>
+        <td><code>heap_caps_get_free_size()</code>, <code>uxTaskGetStackHighWaterMark()</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<footer>
+  Hafta 6 bilgi notundaki slaytlarla hizalıdır: bölgeler (5), ömür (8), isim-nesne (9), stack frame (13),
+  taşma (16), heap ve ömür (19), malloc/free (22), sarkan işaretçi (26), çöp (28), kökler (29),
+  referans sayma (31), döngü (33), işaretle-süpür (34), kuşaklı GC (37), unutulan referans (42), gömülü (45).
+</footer>
+</div>
+
+<script>
+/* ===================================================================================
+   Bellek Sahnesi — adım adım stack/heap oynatıcı
+   Veri modeli (Python aracının ürettiği JSON ile aynı):
+     adim = {satir, olay, anlatim, kural, stack:[{ad,satir,yereller:[{ad,deger,ref}]}],
+             heap:[{id,tur,deger,bayt,say,kok,durum,baglar:[]}], heap_bayt, ek}
+   Senaryolar aşağıda kısa dizi biçiminde yazılır, N() ile normalize edilir.
+   =================================================================================== */
+
+/* kısa yazım yardımcıları */
+const fr = (ad, satir, yereller = []) => ({ad, satir,
+  yereller: yereller.map(y => ({ad: y[0], deger: y[1], ref: y[2] ?? null}))});
+const nes = (id, tur, deger, bayt, say, durum = 'canli', baglar = []) =>
+  ({id, tur, deger, bayt, say, durum, baglar, kok: durum === 'kok'});
+
+const SENARYOLAR = [
+/* ---------------------------------------------------------------- 1 ------------- */
+{
+ ad: 'Çağrı yığını', slayt: 'slayt 12-13',
+ dosya: 'cagri.py',
+ kod: ['def topla(x, y):', '    return x + y', '', 'def hesapla(a):',
+       '    b = topla(a, 1)', '    return b * 2', '', 'print(hesapla(5))'],
+ adimlar: [
+  {satir:8, olay:'satır', stack:[fr('<modül>',8)], heap:[],
+   anlatim:'Program başladı: stack\'te yalnızca modül frame\'i var. print(hesapla(5)) için önce hesapla(5) çağrılacak.',
+   kural:'Stack\'teki her kat bir <b>frame</b> (activation record): parametreler, yereller, dönüş adresi.'},
+  {satir:4, olay:'çağrı', stack:[fr('<modül>',8), fr('hesapla',4,[['a','5']])], heap:[],
+   anlatim:'hesapla(5) çağrıldı: stack\'e yeni bir frame eklendi (push). Parametre a=5 bu frame\'in içinde.',
+   kural:'Çağrı stack\'e bir kat <b>ekler</b>; küçük ve kısa ömürlü veri burada durur.'},
+  {satir:5, olay:'satır', stack:[fr('<modül>',8), fr('hesapla',5,[['a','5']])], heap:[],
+   anlatim:'b = topla(a, 1) satırı: sağ taraf önce hesaplanacak, yani topla çağrılacak.'},
+  {satir:1, olay:'çağrı', stack:[fr('<modül>',8), fr('hesapla',5,[['a','5']]), fr('topla',1,[['x','5'],['y','1']])], heap:[],
+   anlatim:'topla(5, 1) çağrıldı: üçüncü frame en üstte (LIFO — son giren ilk çıkar).',
+   kural:'Stack\'te yer ayırmak sadece <b>stack pointer\'ı kaydırmaktır</b>: tek komut, bu yüzden çok hızlı.'},
+  {satir:2, olay:'satır', stack:[fr('<modül>',8), fr('hesapla',5,[['a','5']]), fr('topla',2,[['x','5'],['y','1']])], heap:[],
+   anlatim:'return x + y: 6 hesaplandı, çağırana dönülecek.'},
+  {satir:5, olay:'dönüş', stack:[fr('<modül>',8), fr('hesapla',5,[['a','5']])], heap:[], ek:'topla → 6',
+   anlatim:'topla döndü. Frame tek hamlede silindi: x ve y frame\'leriyle birlikte gitti.',
+   kural:'Yerel değişkenler <b>frame\'leriyle doğar, frame\'leriyle silinir</b> (Hafta 4: stack-dynamic ömür).'},
+  {satir:6, olay:'satır', stack:[fr('<modül>',8), fr('hesapla',6,[['a','5'],['b','6']])], heap:[],
+   anlatim:'b = 6 artık hesapla frame\'inde. return b * 2 → 12.'},
+  {satir:8, olay:'dönüş', stack:[fr('<modül>',8)], heap:[], ek:'hesapla → 12',
+   anlatim:'hesapla döndü: ikinci frame de silindi. Stack başladığı yere döndü.',
+   kural:'Fonksiyon bitince geri alma <b>otomatiktir</b>: programcı hiçbir şey serbest bırakmaz.'},
+  {satir:8, olay:'çıktı', stack:[fr('<modül>',8)], heap:[], ek:'çıktı: 12',
+   anlatim:'print 12 yazdı. Hiç heap kullanılmadı: tüm veri küçük ve kısa ömürlüydü.',
+   kural:'Bu program <b>yalnızca stack</b> kullandı — heap hiç devreye girmedi.'}
+ ]
+},
+/* ---------------------------------------------------------------- 2 ------------- */
+{
+ ad: 'İsim ve nesne', slayt: 'slayt 9-10',
+ dosya: 'isim.py',
+ kod: ['a = [1, 2, 3]', 'b = a', 'print(a is b)', 'print(a == [1, 2, 3])', 'print(a is [1, 2, 3])'],
+ adimlar: [
+  {satir:1, olay:'satır', stack:[fr('<modül>',1)], heap:[],
+   anlatim:'Henüz hiçbir isim bağlanmadı. a = [1, 2, 3] çalışmak üzere.',
+   kural:'Python\'da <b>isimler frame\'de, nesneler heap\'te</b> durur.'},
+  {satir:2, olay:'satır', stack:[fr('<modül>',2,[['a','[1, 2, 3]','n1']])],
+   heap:[nes('n1','list','[1, 2, 3]',88,1,'kok')],
+   anlatim:'Liste heap\'te oluştu (88 bayt), a ismi onu gösteriyor. Referans sayacı: 1.',
+   kural:'<code>sys.getsizeof([1,2,3])</code> → 88 bayt: liste yalnızca <b>işaretçileri</b> sayar, elemanları ayrı nesnedir.'},
+  {satir:3, olay:'satır', stack:[fr('<modül>',3,[['a','[1, 2, 3]','n1'],['b','[1, 2, 3]','n1']])],
+   heap:[nes('n1','list','[1, 2, 3]',88,2,'kok')],
+   anlatim:'b = a: yeni liste oluşmadı! İki isim tek nesneyi gösteriyor, sayaç 1 → 2.',
+   kural:'<b>Atama kopyalamaz, bağlar.</b> Bu yüzden b üzerinden değişiklik a\'yı da etkiler.'},
+  {satir:4, olay:'çıktı', stack:[fr('<modül>',4,[['a','[1, 2, 3]','n1'],['b','[1, 2, 3]','n1']])],
+   heap:[nes('n1','list','[1, 2, 3]',88,2,'kok')], ek:'a is b → True',
+   anlatim:'a is b → True: aynı kimlik, yani heap\'te aynı adres.'},
+  {satir:5, olay:'satır', stack:[fr('<modül>',5,[['a','[1, 2, 3]','n1'],['b','[1, 2, 3]','n1']])],
+   heap:[nes('n1','list','[1, 2, 3]',88,2,'kok'), nes('n2','list','[1, 2, 3]',88,1)], ek:'a == [1,2,3] → True',
+   anlatim:'Satırdaki [1, 2, 3] ifadesi heap\'te YENİ bir nesne üretti. Değeri aynı, kimliği farklı.',
+   kural:'<code>is</code> <b>kimliği</b>, <code>==</code> <b>değeri</b> karşılaştırır.'},
+  {satir:5, olay:'çıktı', stack:[fr('<modül>',5,[['a','[1, 2, 3]','n1'],['b','[1, 2, 3]','n1']])],
+   heap:[nes('n1','list','[1, 2, 3]',88,2,'kok'), nes('n2','list','[1, 2, 3]',88,0,'silindi')],
+   ek:'a is [1,2,3] → False',
+   anlatim:'İfade bitti, geçici nesneye hiçbir isim bağlı değil: sayaç 0 → CPython onu hemen sildi.',
+   kural:'Referans sayacı sıfıra düştüğü <b>an</b> nesne silinir — GC\'yi beklemez.'}
+ ]
+},
+/* ---------------------------------------------------------------- 3 ------------- */
+{
+ ad: 'Heap ve ömür', slayt: 'slayt 19',
+ dosya: 'liste.py',
+ kod: ['def liste_yap(n):', '    sonuc = [0] * n', '    return sonuc', '', 'x = liste_yap(3)', 'print(x)'],
+ adimlar: [
+  {satir:5, olay:'satır', stack:[fr('<modül>',5)], heap:[],
+   anlatim:'x = liste_yap(3) çalışmak üzere.'},
+  {satir:1, olay:'çağrı', stack:[fr('<modül>',5), fr('liste_yap',1,[['n','3']])], heap:[],
+   anlatim:'liste_yap(3) çağrıldı: frame eklendi, n=3 stack\'te.'},
+  {satir:2, olay:'satır', stack:[fr('<modül>',5), fr('liste_yap',2,[['n','3'],['sonuc','[0, 0, 0]','n1']])],
+   heap:[nes('n1','list','[0, 0, 0]',80,1,'kok')],
+   anlatim:'[0] * 3 heap\'te 80 baytlık bir liste ayırdı. sonuc ismi stack\'te, nesne heap\'te.',
+   kural:'Boyutu çalışırken belli olan veri <b>heap\'e</b> gider: n kullanıcıdan gelse de aynı kod çalışır.'},
+  {satir:3, olay:'satır', stack:[fr('<modül>',5), fr('liste_yap',3,[['n','3'],['sonuc','[0, 0, 0]','n1']])],
+   heap:[nes('n1','list','[0, 0, 0]',80,1,'kok')],
+   anlatim:'return sonuc: nesne kopyalanmıyor, referansı dönüyor.'},
+  {satir:5, olay:'dönüş', stack:[fr('<modül>',5,[['x','[0, 0, 0]','n1']])],
+   heap:[nes('n1','list','[0, 0, 0]',80,1,'kok')], ek:'frame silindi, liste yaşıyor',
+   anlatim:'Frame silindi — ama liste duruyor, çünkü artık x onu gösteriyor.',
+   kural:'Frame çağrıyla gider; <b>heap\'teki nesne referansı kaldıkça yaşar</b>.'},
+  {satir:6, olay:'çıktı', stack:[fr('<modül>',6,[['x','[0, 0, 0]','n1']])],
+   heap:[nes('n1','list','[0, 0, 0]',80,1,'kok')], ek:'çıktı: [0, 0, 0]',
+   anlatim:'C\'de aynı şey malloc ile yapılır ve free unutulursa sızıntı olur. Python\'da sayaç bunu üstlenir.',
+   kural:'C karşılığı: <code>int *d = malloc(3*sizeof(int)); … free(d);</code> — temizlik <b>programcıya</b> ait.'}
+ ]
+},
+/* ---------------------------------------------------------------- 4 ------------- */
+{
+ ad: 'Referans sayma', slayt: 'slayt 31-32',
+ dosya: 'del.py',
+ kod: ['class Nesne:', '    def __del__(self):', '        print("nesne silindi")', '',
+       'a = Nesne()   # sayaç 1', 'b = a         # sayaç 2', 'del a         # sayaç 1',
+       'print("a gitti, b duruyor")', 'del b         # sayaç 0'],
+ adimlar: [
+  {satir:5, olay:'satır', stack:[fr('<modül>',5)], heap:[],
+   anlatim:'Sınıf tanımlandı. Şimdi bir örnek oluşturulacak.'},
+  {satir:6, olay:'satır', stack:[fr('<modül>',6,[['a','<Nesne>','n1']])],
+   heap:[nes('n1','Nesne','<Nesne nesnesi>',48,1,'kok')],
+   anlatim:'a = Nesne(): heap\'te 48 baytlık bir örnek, sayaç 1.'},
+  {satir:7, olay:'satır', stack:[fr('<modül>',7,[['a','<Nesne>','n1'],['b','<Nesne>','n1']])],
+   heap:[nes('n1','Nesne','<Nesne nesnesi>',48,2,'kok')],
+   anlatim:'b = a: ikinci isim aynı nesneye bağlandı, sayaç 2.',
+   kural:'Her atama sayacı günceller: bu <b>ek iş</b> referans saymanın bedeli.'},
+  {satir:8, olay:'satır', stack:[fr('<modül>',8,[['b','<Nesne>','n1']])],
+   heap:[nes('n1','Nesne','<Nesne nesnesi>',48,1,'kok')],
+   anlatim:'del a: isim gitti, sayaç 2 → 1. Nesne hâlâ canlı, çünkü b onu tutuyor.'},
+  {satir:9, olay:'çıktı', stack:[fr('<modül>',9,[['b','<Nesne>','n1']])],
+   heap:[nes('n1','Nesne','<Nesne nesnesi>',48,1,'kok')], ek:'çıktı: a gitti, b duruyor',
+   anlatim:'Yalnızca isim silindi, nesne silinmedi. Silinme ölçütü sayaçtır, isim sayısı değil.'},
+  {satir:9, olay:'silme', stack:[fr('<modül>',9)],
+   heap:[nes('n1','Nesne','<Nesne nesnesi>',48,0,'silindi')], ek:'çıktı: nesne silindi',
+   anlatim:'del b: son referans gitti, sayaç 0 → nesne O ANDA silindi ve __del__ çalıştı.',
+   kural:'Referans saymanın artısı: <b>öngörülebilir</b> ve anında temizlik, uzun duraklama yok.'}
+ ]
+},
+/* ---------------------------------------------------------------- 5 ------------- */
+{
+ ad: 'Döngüsel referans', slayt: 'slayt 33',
+ dosya: 'dongu.py',
+ kod: ['import gc', 'class Dugum:', '    def __init__(self, ad):', '        self.ad = ad',
+       '        self.komsu = None', 'x = Dugum("x")', 'y = Dugum("y")', 'x.komsu = y',
+       'y.komsu = x        # döngü: x -> y -> x', 'del x, y', 'print(gc.collect())'],
+ adimlar: [
+  {satir:6, olay:'satır', stack:[fr('<modül>',6)], heap:[],
+   anlatim:'İki düğüm oluşturup birbirine bağlayacağız. Klasik tuzak burada.'},
+  {satir:8, olay:'satır', stack:[fr('<modül>',8,[['x','<Dugum x>','n1'],['y','<Dugum y>','n2']])],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,1,'kok'), nes('n2','Dugum','<Dugum "y">',48,1,'kok')],
+   anlatim:'İki ayrı nesne, her birinin sayacı 1.'},
+  {satir:9, olay:'satır', stack:[fr('<modül>',9,[['x','<Dugum x>','n1'],['y','<Dugum y>','n2']])],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,1,'kok',['n2']), nes('n2','Dugum','<Dugum "y">',48,2,'kok')],
+   anlatim:'x.komsu = y: artık x nesnesi de y\'yi tutuyor, y\'nin sayacı 2.'},
+  {satir:10, olay:'satır', stack:[fr('<modül>',10,[['x','<Dugum x>','n1'],['y','<Dugum y>','n2']])],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,2,'kok',['n2']), nes('n2','Dugum','<Dugum "y">',48,2,'kok',['n1'])],
+   anlatim:'y.komsu = x: döngü kapandı. x → y → x. İki nesnenin de sayacı 2.',
+   kural:'Birbirini gösteren nesneler <b>kendi sayaçlarını ayakta tutar</b>.'},
+  {satir:11, olay:'silme', stack:[fr('<modül>',11)],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,1,'cop',['n2']), nes('n2','Dugum','<Dugum "y">',48,1,'cop',['n1'])],
+   anlatim:'del x, y: isimler gitti ama sayaçlar 1\'de kaldı — nesneler hâlâ birbirini tutuyor. Hiçbir kökten erişilemiyorlar: bu ÇÖP.',
+   kural:'Referans sayma <b>döngüleri toplayamaz</b>: CPython bu yüzden bir de döngü toplayıcı taşır.'},
+  {satir:11, olay:'gc', stack:[fr('<modül>',11)],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,1,'cop',['n2']), nes('n2','Dugum','<Dugum "y">',48,1,'cop',['n1'])],
+   ek:'gc.collect() çalışıyor…',
+   anlatim:'gc.collect(): ölçüt artık sayaç değil ERİŞİLEBİLİRLİK. Köklerden başlanıp canlılar işaretlenir.',
+   kural:'Kökler: global değişkenler, stack\'teki yereller, işlemci yazmaçları.'},
+  {satir:11, olay:'çıktı', stack:[fr('<modül>',11)],
+   heap:[nes('n1','Dugum','<Dugum "x">',48,0,'silindi',['n2']), nes('n2','Dugum','<Dugum "y">',48,0,'silindi',['n1'])],
+   ek:'çıktı: 2',
+   anlatim:'Hiçbiri işaretlenemedi, ikisi de süpürüldü: gc.collect() 2 döndü.',
+   kural:'Swift\'te (ARC) bu döngü <b>weak</b> ile kırılır; Python\'da döngü toplayıcı halleder.'}
+ ]
+},
+/* ---------------------------------------------------------------- 6 ------------- */
+{
+ ad: 'İşaretle-süpür', slayt: 'slayt 34-35',
+ dosya: 'mark_sweep (şema)',
+ kod: ['# kökler: global değişkenler + stack\'teki yereller',
+       'kok = A          # A -> B', 'gecici = C       # tek referans', 'D.komsu = E',
+       'E.komsu = D      # kökten erişilemeyen döngü', 'del gecici',
+       '# --- GC: 1) işaretle   2) süpür ---'],
+ adimlar: [
+  {satir:2, olay:'satır', stack:[fr('<modül>',2,[['kok','A','A']])],
+   heap:[nes('A','nesne','A',64,1,'kok',['B']), nes('B','nesne','B',64,1)],
+   anlatim:'kok ismi A\'yı gösteriyor, A da B\'yi. İkisi de köklerden erişilebilir.'},
+  {satir:5, olay:'satır', stack:[fr('<modül>',5,[['kok','A','A'],['gecici','C','C']])],
+   heap:[nes('A','nesne','A',64,1,'kok',['B']), nes('B','nesne','B',64,1), nes('C','nesne','C',64,1,'kok'),
+         nes('D','nesne','D',64,1,'canli',['E']), nes('E','nesne','E',64,1,'canli',['D'])],
+   anlatim:'C geçici bir isimle tutuluyor. D ve E birbirini gösteriyor, ama onlara hiçbir kök bağlı değil.'},
+  {satir:6, olay:'silme', stack:[fr('<modül>',6,[['kok','A','A']])],
+   heap:[nes('A','nesne','A',64,1,'kok',['B']), nes('B','nesne','B',64,1), nes('C','nesne','C',64,0,'cop'),
+         nes('D','nesne','D',64,1,'cop',['E']), nes('E','nesne','E',64,1,'cop',['D'])],
+   anlatim:'del gecici: C de köksüz kaldı. Heap\'te üç çöp var (C, D, E), ikisi döngüde.',
+   kural:'Çöp = <b>köklerden hiçbir yoldan ulaşılamayan</b> nesne.'},
+  {satir:7, olay:'işaretle', stack:[fr('<modül>',7,[['kok','A','A']])],
+   heap:[nes('A','nesne','A',64,1,'isaretli',['B']), nes('B','nesne','B',64,1), nes('C','nesne','C',64,0,'cop'),
+         nes('D','nesne','D',64,1,'cop',['E']), nes('E','nesne','E',64,1,'cop',['D'])],
+   ek:'1/2 · işaretle (mark)',
+   anlatim:'İşaretleme köklerden başlar: kok → A işaretlendi.'},
+  {satir:7, olay:'işaretle', stack:[fr('<modül>',7,[['kok','A','A']])],
+   heap:[nes('A','nesne','A',64,1,'isaretli',['B']), nes('B','nesne','B',64,1,'isaretli'),
+         nes('C','nesne','C',64,0,'cop'), nes('D','nesne','D',64,1,'cop',['E']), nes('E','nesne','E',64,1,'cop',['D'])],
+   ek:'1/2 · işaretle (mark)',
+   anlatim:'A\'nın gösterdiği B de işaretlendi. Yürüyüş bitti: D ve E\'ye hiç uğranmadı.',
+   kural:'Döngü olsa bile sorun değil: ölçüt <b>erişilebilirlik</b>, sayaç değil.'},
+  {satir:7, olay:'süpür', stack:[fr('<modül>',7,[['kok','A','A']])],
+   heap:[nes('A','nesne','A',64,1,'kok',['B']), nes('B','nesne','B',64,1),
+         nes('C','nesne','C',64,0,'silindi'), nes('D','nesne','D',64,0,'silindi',['E']),
+         nes('E','nesne','E',64,0,'silindi',['D'])],
+   ek:'2/2 · süpür (sweep) · 192 bayt geri alındı',
+   anlatim:'Süpürme: işaretsiz her şey serbest bırakıldı. Kalan boşluklar heap\'te delik bırakır — sıkıştırmayı gerektiren parçalanma budur.',
+   kural:'Kuşaklı GC bu taramayı kısaltır: <b>çoğu nesne genç ölür</b>, genç kuşak sık ve ucuz taranır.'}
+ ]
+},
+/* ---------------------------------------------------------------- 7 ------------- */
+{
+ ad: 'Sızıntı (GC\'li dilde)', slayt: 'slayt 42',
+ dosya: 'sizinti.py',
+ kod: ['import tracemalloc', 'tracemalloc.start()', 'gecmis = []          # global: hiç boşalmaz',
+       'def islem(i):', '    veri = [i] * 1000', '    gecmis.append(veri)  # unutulan referans',
+       'for i in range(3):', '    islem(i)', 'print(tracemalloc.get_traced_memory()[0])', 'gecmis.clear()'],
+ adimlar: [
+  {satir:3, olay:'satır', stack:[fr('<modül>',3)], heap:[], heap_bayt:0,
+   anlatim:'tracemalloc açık: bundan sonra ayrılan her bayt ölçülüyor.'},
+  {satir:7, olay:'satır', stack:[fr('<modül>',7,[['gecmis','[]','g']])],
+   heap:[nes('g','list','[]',56,1,'kok')], heap_bayt:56,
+   anlatim:'Global liste boş: 56 bayt. Sorun listenin kendisi değil, ileride ne tutacağı.'},
+  {satir:6, olay:'çağrı', stack:[fr('<modül>',7,[['gecmis','[]','g']]), fr('islem',5,[['i','0'],['veri','[0, 0, …]','v0']])],
+   heap:[nes('g','list','[]',56,1,'kok'), nes('v0','list','[0]*1000',8056,1,'kok')], heap_bayt:8112,
+   anlatim:'islem(0): frame içinde 8 KB\'lık yeni bir liste. Frame bitince silinmesi beklenir…',
+   kural:'<code>tracemalloc.get_traced_memory()</code> toplamı <b>bayt</b> olarak verir.'},
+  {satir:8, olay:'dönüş', stack:[fr('<modül>',8,[['gecmis','[[0, …]]','g']])],
+   heap:[nes('g','list','[[0, …]]',64,1,'kok',['v0']), nes('v0','list','[0]*1000',8056,1)], heap_bayt:8120,
+   anlatim:'…ama silinmedi. gecmis.append(veri) referansı globalde tuttu: frame gitti, veri kaldı.',
+   kural:'<b>Unutulan referans</b> nesneyi canlı tutar; GC erişilebilen hiçbir şeyi silemez.'},
+  {satir:8, olay:'döngü', stack:[fr('<modül>',8,[['gecmis','3 eleman','g']])],
+   heap:[nes('g','list','[…, …, …]',88,1,'kok',['v0','v1','v2']), nes('v0','list','[0]*1000',8056,1),
+         nes('v1','list','[1]*1000',8056,1), nes('v2','list','[2]*1000',8056,1)], heap_bayt:24256,
+   anlatim:'Üç tur sonunda 24 KB canlı. 1000 tur olsa 8 MB; gerçek bir sunucuda günlerce çalışırsa RAM biter.',
+   kural:'GC\'li dilde sızıntı <b>mantık hatasıdır</b>: büyüyen önbellek, kaldırılmayan listener, closure\'da tutulan veri.'},
+  {satir:10, olay:'çıktı', stack:[fr('<modül>',10,[['gecmis','3 eleman','g']])],
+   heap:[nes('g','list','[…, …, …]',88,1,'kok',['v0','v1','v2']), nes('v0','list','[0]*1000',8056,1),
+         nes('v1','list','[1]*1000',8056,1), nes('v2','list','[2]*1000',8056,1)], heap_bayt:24256,
+   ek:'çıktı: 24256',
+   anlatim:'Ölçtük: 24 256 bayt. Tahmin değil, tracemalloc\'un verdiği gerçek sayı.'},
+  {satir:10, olay:'temizlik', stack:[fr('<modül>',10,[['gecmis','[]','g']])],
+   heap:[nes('g','list','[]',56,1,'kok'), nes('v0','list','[0]*1000',8056,0,'silindi'),
+         nes('v1','list','[1]*1000',8056,0,'silindi'), nes('v2','list','[2]*1000',8056,0,'silindi')],
+   heap_bayt:56, ek:'24 KB geri alındı',
+   anlatim:'gecmis.clear(): referanslar bırakıldı, sayaçlar 0\'a indi, bellek anında geri döndü.',
+   kural:'Çözüm GC\'yi kurcalamak değil: <b>referansı bırakmak</b>. Önbellekte weakref / sınırlı boyut kullanın.'}
+ ]
+},
+/* ---------------------------------------------------------------- 8 ------------- */
+{
+ ad: 'Stack taşması', slayt: 'slayt 16',
+ dosya: 'tasma.py',
+ kod: ['import sys', 'print(sys.getrecursionlimit())   # 1000', 'def sonsuz(n):',
+       '    return sonsuz(n + 1)', 'sonsuz(0)'],
+ adimlar: [
+  {satir:2, olay:'çıktı', stack:[fr('<modül>',2)], heap:[], ek:'çıktı: 1000',
+   anlatim:'Python kendi sınırını söylüyor: 1000 frame. C\'de sınır stack boyutudur (Linux ≈ 8 MB).'},
+  {satir:4, olay:'çağrı', stack:[fr('<modül>',5), fr('sonsuz',4,[['n','0']])], heap:[],
+   anlatim:'sonsuz(0): ilk frame. Temel durum (base case) yok — dönüş hiç gelmeyecek.'},
+  {satir:4, olay:'çağrı', stack:[fr('<modül>',5), fr('sonsuz',4,[['n','0']]), fr('sonsuz',4,[['n','1']])], heap:[],
+   anlatim:'Her çağrı stack\'e bir frame daha ekliyor, hiçbiri silinmiyor.'},
+  {satir:4, olay:'çağrı', stack:[fr('<modül>',5), fr('sonsuz',4,[['n','0']]), fr('sonsuz',4,[['n','1']]),
+                                 fr('sonsuz',4,[['n','2']]), fr('… 996 frame daha',4,[['n','3 … 998']])], heap:[],
+   ek:'stack derinliği ≈ 999',
+   anlatim:'Stack sınıra yaklaşıyor. Her frame parametre + yerel + dönüş adresi + önceki frame bağlantısı taşır.',
+   kural:'Stack <b>hızlı ama küçüktür</b>: Linux ≈ 8 MB, Windows ≈ 1 MB. Heap GB düzeyindedir.'},
+  {satir:4, olay:'hata', stack:[fr('<modül>',5), fr('sonsuz',4,[['n','0']]), fr('sonsuz',4,[['n','1']]),
+                                fr('sonsuz',4,[['n','2']]), fr('… 997 frame daha',4,[['n','3 … 999']])], heap:[],
+   ek:'RecursionError: maximum recursion depth exceeded',
+   anlatim:'Sınır aşıldı. Python hata verip durur; aynı kod C\'de Segmentation fault ile ÇÖKER (exit 139).',
+   kural:'Traceback, hata anındaki çağrı yığınının <b>fotoğrafıdır</b>: en eski çağrı en üstte, hatanın doğduğu frame en altta.'}
+ ]
+}
+];
+
+/* ---------------------------------------------------------------- durum ---------- */
+let senaryo = SENARYOLAR[0], i = 0, timer = null;
+
+const $ = s => document.querySelector(s);
+const el = (t, c, m) => {const e = document.createElement(t); if (c) e.className = c;
+  if (m !== undefined) e.textContent = m; return e;};
+
+/* Python aracının JSON'unu sahne biçimine çevir */
+function izdenSenaryo(iz){
+  const ad = (iz.adimlar || []).map(a => ({
+    satir: a.satir, olay: a.olay || 'satır',
+    anlatim: a.anlatim || '', kural: a.kural || '',
+    ek: a.ek || (a.heap_bayt !== undefined ? `izlenen heap: ${a.heap_bayt.toLocaleString('tr')} bayt` : ''),
+    heap_bayt: a.heap_bayt,
+    stack: (a.stack || []).map(f => ({ad: f.ad === '<module>' ? '<modül>' : f.ad, satir: f.satir,
+      yereller: (f.yereller || []).map(y => ({ad: y.ad, deger: y.deger, ref: y.ref ?? null}))})),
+    heap: (a.heap || []).map(n => ({id: n.id, tur: n.tur, deger: n.deger, bayt: n.bayt, say: n.say,
+      durum: n.durum || (n.kok ? 'kok' : 'canli'), baglar: n.baglar || [], kok: !!n.kok}))
+  }));
+  return {ad: iz.program || 'gerçek iz', slayt: 'ölçülen iz', dosya: iz.program || 'iz.json',
+          kod: iz.kod || [], adimlar: ad, gercek: true, hata: iz.hata};
+}
+
+/* ---------------------------------------------------------------- çizim ---------- */
+function sekmeleriKur(){
+  const n = $('#senaryolar'); n.replaceChildren();
+  SENARYOLAR.forEach((s, k) => {
+    const b = el('button'); b.setAttribute('role', 'tab');
+    b.append(el('span', 'no', String(k + 1).padStart(2, '0')), el('span', null, s.ad));
+    b.onclick = () => {dur(); senaryo = s; i = 0; sekmeleriKur(); ciz();};
+    b.setAttribute('aria-selected', s === senaryo ? 'true' : 'false');
+    n.append(b);
+  });
+  if (senaryo.gercek){
+    const b = el('button'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'true');
+    b.append(el('span', 'no', '★'), el('span', null, senaryo.ad)); n.append(b);
+  }
+}
+
+function koduCiz(aktif){
+  const k = $('#kodkutu'); k.replaceChildren();
+  senaryo.kod.forEach((satir, idx) => {
+    const d = el('div', 'sat' + (idx + 1 === aktif ? ' sat aktif' : ''));
+    d.className = 'sat' + (idx + 1 === aktif ? ' aktif' : '');
+    d.append(el('span', 'n', String(idx + 1)), el('span', null, satir || ' '));
+    k.append(d);
+  });
+}
+
+function ciz(){
+  const a = senaryo.adimlar[i];
+  $('#prgAd').textContent = senaryo.dosya;
+  $('#prgDil').textContent = senaryo.slayt;
+  $('#olayEt').textContent = a.olay;
+  koduCiz(a.satir);
+
+  /* stack */
+  const sa = $('#stackAlan'); sa.replaceChildren();
+  if (!a.stack.length) sa.append(el('div', 'bos', 'stack boş'));
+  a.stack.forEach((f, k) => {
+    const d = el('div', 'frame' + (k === a.stack.length - 1 ? ' ust' : ''));
+    const b = el('div', 'fad'); b.append(el('b', null, f.ad), el('small', null, 'satır ' + f.satir));
+    d.append(b);
+    f.yereller.forEach(y => {
+      const r = el('div', 'yerel');
+      r.append(el('span', 'ad', y.ad), el('span', null, '='), el('span', 'dg', y.deger));
+      if (y.ref){const p = el('span', 'nokta'); p.dataset.kaynak = y.ref; r.append(p);}
+      d.append(r);
+    });
+    if (!f.yereller.length) d.append(Object.assign(el('div', 'yerel'), {textContent: '(yerel yok)'}));
+    sa.append(d);
+  });
+
+  /* heap */
+  const ha = $('#heapAlan'); ha.replaceChildren();
+  if (!a.heap.length) ha.append(el('div', 'bos', 'heap boş — bu adımda dinamik bellek kullanılmıyor'));
+  a.heap.forEach(n => {
+    const d = el('div', 'nesne'); d.dataset.durum = n.durum; d.dataset.id = n.id;
+    const u = el('div', 'nbas');
+    u.append(el('span', 'tur', n.tur), el('span', 'tur', n.id));
+    const o = el('div', 'olcu');
+    o.append(el('span', null, n.bayt + ' bayt'), el('span', null, 'sayaç ' + n.say));
+    if (n.durum === 'kok') o.append(el('span', null, 'kökten erişilir'));
+    if (n.durum === 'isaretli') o.append(el('span', null, '✓ işaretli (canlı)'));
+    if (n.durum === 'cop') o.append(el('span', null, '✗ çöp'));
+    if (n.durum === 'silindi') o.append(el('span', null, 'serbest bırakıldı'));
+    d.append(u, el('div', 'dg', n.deger), o);
+    ha.append(d);
+  });
+
+  /* ölçümler */
+  const derinlik = a.stack.length;
+  const canli = a.heap.filter(n => n.durum !== 'silindi');
+  const bayt = a.heap_bayt !== undefined ? a.heap_bayt : canli.reduce((t, n) => t + n.bayt, 0);
+  const om = $('#olcumler'); om.replaceChildren();
+  [['stack derinliği', derinlik + ' frame'],
+   ['heap nesnesi', canli.length + ' canlı'],
+   ['canlı heap', bayt.toLocaleString('tr') + ' bayt'],
+   ['bu adım', a.ek || a.olay]].forEach(([k, v]) => {
+    const d = el('div', 'olcum'); d.append(el('b', null, v), el('small', null, k)); om.append(d);
+  });
+
+  $('#anlatimP').textContent = a.anlatim;
+  $('#kuralP').innerHTML = a.kural || '';
+  $('#kaydirac').max = senaryo.adimlar.length - 1;
+  $('#kaydirac').value = i;
+  $('#sayac').textContent = (i + 1) + ' / ' + senaryo.adimlar.length;
+  requestAnimationFrame(oklariCiz);
+}
+
+/* isim -> nesne ve nesne -> nesne okları */
+function oklariCiz(){
+  const svg = $('#oklar'), kap = $('#bellek').getBoundingClientRect();
+  svg.replaceChildren();
+  const ns = 'http://www.w3.org/2000/svg';
+  const stil = getComputedStyle(document.documentElement);
+  const heapRenk = stil.getPropertyValue('--heap').trim() || '#b4600c';
+  const copRenk = stil.getPropertyValue('--cop').trim() || '#a52828';
+  const uc = document.createElementNS(ns, 'defs');
+  uc.innerHTML = `<marker id="ucu" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6"
+      orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${heapRenk}"/></marker>
+    <marker id="ucuCop" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6"
+      orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${copRenk}"/></marker>`;
+  svg.append(uc);
+
+  const kutu = id => document.querySelector(`.nesne[data-id="${id}"]`);
+  const yol = (x1, y1, x2, y2, renk, kesik) => {
+    const p = document.createElementNS(ns, 'path');
+    const dx = Math.max(26, Math.abs(x2 - x1) * .45);
+    p.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`);
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', renk);
+    p.setAttribute('stroke-width', '1.6'); p.setAttribute('opacity', '.85');
+    p.setAttribute('marker-end', renk === copRenk ? 'url(#ucuCop)' : 'url(#ucu)');
+    if (kesik) p.setAttribute('stroke-dasharray', '4 3');
+    svg.append(p);
+  };
+
+  document.querySelectorAll('.nokta[data-kaynak]').forEach(p => {
+    const h = kutu(p.dataset.kaynak); if (!h) return;
+    const a = p.getBoundingClientRect(), b = h.getBoundingClientRect();
+    const cop = h.dataset.durum === 'cop' || h.dataset.durum === 'silindi';
+    yol(a.right - kap.left, a.top - kap.top + a.height / 2,
+        b.left - kap.left - 3, b.top - kap.top + 14, cop ? copRenk : heapRenk, cop);
+  });
+
+  (senaryo.adimlar[i].heap || []).forEach(n => {
+    const kaynak = kutu(n.id); if (!kaynak) return;
+    (n.baglar || []).forEach(hedef => {
+      const h = kutu(hedef); if (!h || h === kaynak) return;
+      const a = kaynak.getBoundingClientRect(), b = h.getBoundingClientRect();
+      const cop = n.durum === 'cop' || n.durum === 'silindi';
+      yol(a.right - kap.left - 6, a.top - kap.top + a.height - 8,
+          b.right - kap.left - 6, b.top - kap.top + b.height / 2, cop ? copRenk : heapRenk, cop);
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- kontrol -------- */
+const git = k => {i = Math.max(0, Math.min(senaryo.adimlar.length - 1, k)); ciz();};
+function dur(){clearInterval(timer); timer = null; $('#oynat').textContent = '▶ oynat';}
+function oynat(){
+  if (timer) return dur();
+  if (i >= senaryo.adimlar.length - 1) i = 0;
+  $('#oynat').textContent = '⏸ duraklat';
+  timer = setInterval(() => {
+    if (i >= senaryo.adimlar.length - 1) return dur();
+    git(i + 1);
+  }, +$('#hiz').value);
+}
+$('#oynat').onclick = oynat;
+$('#ileri').onclick = () => {dur(); git(i + 1);};
+$('#geri').onclick = () => {dur(); git(i - 1);};
+$('#basa').onclick = () => {dur(); git(0);};
+$('#sona').onclick = () => {dur(); git(senaryo.adimlar.length - 1);};
+$('#kaydirac').oninput = e => {dur(); git(+e.target.value);};
+$('#hiz').onchange = () => {if (timer){dur(); oynat();}};
+addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight'){dur(); git(i + 1);}
+  else if (e.key === 'ArrowLeft'){dur(); git(i - 1);}
+  else if (e.key === ' '){e.preventDefault(); oynat();}
+});
+addEventListener('resize', () => requestAnimationFrame(oklariCiz));
+
+$('#izDosya').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const d = $('#izDurum');
+  try{
+    const iz = JSON.parse(await f.text());
+    if (!iz.adimlar || !iz.adimlar.length) throw new Error('adimlar dizisi boş');
+    dur(); senaryo = izdenSenaryo(iz); i = 0; sekmeleriKur(); ciz();
+    d.textContent = `${f.name}: ${iz.adimlar.length} adım yüklendi${iz.hata ? ' · program hata ile bitti: ' + iz.hata : ''}`;
+    document.querySelector('.sahne').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }catch(err){
+    d.textContent = 'Okunamadı: ' + err.message + ' — dosya bellek_izleyici.py -o ile üretilmiş olmalı.';
+  }
+});
+
+sekmeleriKur(); ciz();
+</script>
